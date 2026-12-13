@@ -1,0 +1,33 @@
+{
+ "title": "The white key names",
+ "bpm": 72,
+ "labels": "all",
+ "about": "The white keys are named with just 7 letters: A B C D E F G. After G it starts again at A.",
+ "steps": [
+  "listen",
+  "R@0.7"
+ ],
+ "parts": {
+  "R": "C4:q@1 D4@2 E4@3 r | E4@3 D4@2 C4:h@1 | F4:q@1 G4@2 A4@3 B4@4 | B4@4 A4@3 G4@2 F4@1 | C4@1 D4@2 E4@3 F4@1 | G4@2 A4@3 B4@4 C5@5 | C5:w@5"
+ },
+ "sections": [
+  {
+   "title": "C D E",
+   "bars": "1-2",
+   "text": "Around the TWO black keys live C, D and E. D is the white key in the middle of the two black keys. Play C D E with fingers 1 2 3, and back down."
+  },
+  {
+   "title": "F G A B",
+   "bars": "3-4",
+   "text": "Around the THREE black keys live F, G, A and B. F is just left of the group. Move your thumb to F and play F G A B with fingers 1 2 3 4, then back down."
+  },
+  {
+   "title": "The whole alphabet",
+   "bars": "5-7",
+   "text": "C D E F G A B C. To get all 8 notes with 5 fingers, your thumb tucks under to play F (we'll practise that properly in the scales unit). Say the names out loud as you play!"
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

@@ -1,0 +1,35 @@
+{
+ "title": "Au Clair de la Lune",
+ "composer": "Traditional French (18th century)",
+ "bpm": 96,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "A song that teaches you to MOVE your hand: the middle part goes below middle C.",
+ "parts": {
+  "R": "C4:q@1 C4@1 C4@1 D4@2 | E4:h@3 D4:h@2 | C4:q@1 E4@3 D4@2 D4@2 | C4:w@1 | C4:q@1 C4@1 C4@1 D4@2 | E4:h@3 D4:h@2 | C4:q@1 E4@3 D4@2 D4@2 | C4:w@1 | D4:q@5 D4@5 D4@5 D4@5 | A3:h@2 A3:h@2 | D4:q@5 C4@4 B3@3 A3@2 | G3:w@1 | C4:q@1 C4@1 C4@1 D4@2 | E4:h@3 D4:h@2 | C4:q@1 E4@3 D4@2 D4@2 | C4:w@1",
+  "L": "C3:w@5 | C3:h@5 G3:h@1 | C3:h@5 G3:h@1 | C3:w@5 | C3:w@5 | C3:h@5 G3:h@1 | C3:h@5 G3:h@1 | C3:w@5 | r:w | r:w | r:w | r:w | C3:w@5 | C3:h@5 G3:h@1 | C3:h@5 G3:h@1 | C3:w@5"
+ },
+ "sections": [
+  {
+   "title": "Verse",
+   "bars": "1-4",
+   "text": "Right thumb on middle C: C C C D, E D, C E D D, C."
+  },
+  {
+   "title": "Verse again",
+   "bars": "5-8",
+   "text": "Exactly the same. Try it without looking at the falling notes!"
+  },
+  {
+   "title": "Moving down",
+   "bars": "9-12",
+   "text": "New hand position! Move your right hand down so your THUMB is on the G below middle C. Now D is finger 5, C is 4, B is 3, A is 2, G is 1. The left hand rests."
+  },
+  {
+   "title": "Back home",
+   "bars": "13-16",
+   "text": "Move your thumb back to middle C and play the verse one last time."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

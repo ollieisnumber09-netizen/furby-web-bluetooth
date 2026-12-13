@@ -1,0 +1,36 @@
+{
+ "title": "Minuet in G (first part)",
+ "composer": "Christian Petzold (c. 1725), from the Notebook for Anna Magdalena Bach",
+ "arranger": "Simplified left hand",
+ "bpm": 104,
+ "time": "3/4",
+ "level": "Early intermediate",
+ "about": "A graceful dance in 3/4 time. One F-sharp in the key of G. The left hand is simplified to long notes.",
+ "parts": {
+  "R": "D5:q@5 G4:e@1 A4@2 B4@3 C5@4 | D5:q@5 G4@1 G4@1 | E5:q@4 C5:e@1 D5@2 E5@3 F#5@4 | G5:q@5 G4@1 G4@1 | C5:q@4 D5:e@5 C5@4 B4@3 A4@2 | B4:q@3 C5:e@4 B4@3 A4@2 G4@1 | F#4:q@2 G4:e@1 A4@2 B4@3 G4@1 | A4:h.@2 | D5:q@5 G4:e@1 A4@2 B4@3 C5@4 | D5:q@5 G4@1 G4@1 | E5:q@4 C5:e@1 D5@2 E5@3 F#5@4 | G5:q@5 G4@1 G4@1 | C5:q@4 D5:e@5 C5@4 B4@3 A4@2 | B4:q@3 C5:e@4 B4@3 A4@2 G4@1 | A4:q@3 B4:e@4 A4@3 G4@2 F#4@1 | G4:h.@2",
+  "L": "G3:h.@5 | B3:h.@3 | C4:h.@2 | B3:h.@3 | A3:h.@4 | G3:h.@5 | D4:h@1 B3:q@3 | D4:h.@1 | G3:h.@5 | B3:h.@3 | C4:h.@2 | B3:h.@3 | A3:h.@4 | G3:h.@5 | D4:h.@1 | G3:h.@5"
+ },
+ "sections": [
+  {
+   "title": "Opening",
+   "bars": "1-4",
+   "text": "Count 1-2-3 like a waltz. Bar 1: D (pinky) then quick steps G A B C with fingers 1 2 3 4. Bar 3 climbs to F-sharp: the black key just right of F.\nLeft hand holds one long note per bar (3 counts)."
+  },
+  {
+   "title": "Answer",
+   "bars": "5-8",
+   "text": "The tune steps down: C D C B A, B C B A G, then F# G A B G and rests on A. In bar 7 put finger 2 on the F-sharp so the thumb lands on G."
+  },
+  {
+   "title": "Opening again",
+   "bars": "9-12",
+   "text": "Same as bars 1-4."
+  },
+  {
+   "title": "Ending",
+   "bars": "13-16",
+   "text": "Like bars 5-6, then a new ending: A B A G F#, and home on G. Bar 15 tucks the thumb onto F-sharp."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}
