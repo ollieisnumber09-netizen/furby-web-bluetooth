@@ -1,0 +1,27 @@
+{
+ "title": "Hot Cross Buns",
+ "composer": "Traditional",
+ "bpm": 96,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "A three-note tune: perfect for your first song. Uses only E, D and C.",
+ "parts": {
+  "R": "E4:q@3 D4@2 C4:h@1 | E4:q@3 D4@2 C4:h@1 | C4:e@1 C4@1 C4@1 C4@1 D4@2 D4@2 D4@2 D4@2 | E4:q@3 D4@2 C4:h@1 | r:w | r:w | r:w | r:w",
+  "L": "r:w | r:w | r:w | r:w | E3:q@3 D3@4 C3:h@5 | E3:q@3 D3@4 C3:h@5 | C3:e@5 C3@5 C3@5 C3@5 D3@4 D3@4 D3@4 D3@4 | E3:q@3 D3@4 C3:h@5"
+ },
+ "sections": [
+  {
+   "title": "Right hand",
+   "bars": "1-4",
+   "text": "Put your right thumb on middle C, finger 2 on D and finger 3 on E. The tune walks down E-D-C twice. Bar 3 is quick: four C's then four D's (eighth notes, two per beat). Keep your fingers resting on the keys between notes.",
+   "labels": "all"
+  },
+  {
+   "title": "Left hand",
+   "bars": "5-8",
+   "text": "Same tune, left hand, one octave lower. Left hand finger numbers are mirrored: pinky (5) on C, 4 on D, 3 on E. So the tune is 3-4-5.",
+   "labels": "all"
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

@@ -1,0 +1,30 @@
+{
+ "title": "Frère Jacques",
+ "composer": "Traditional French (18th century)",
+ "bpm": 100,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "A round. Your right hand stretches from C to A, and the left hand rings the 'ding dang dong' bells.",
+ "parts": {
+  "R": "C4:q@1 D4@2 E4@3 C4@1 | C4@1 D4@2 E4@3 C4@1 | E4@3 F4@4 G4:h@5 | E4:q@3 F4@4 G4:h@5 | G4:e@4 A4@5 G4@4 F4@3 E4:q@2 C4@1 | G4:e@4 A4@5 G4@4 F4@3 E4:q@2 C4@1 | r:w | r:w",
+  "L": "r:w | r:w | r:w | r:w | r:w | r:w | C4:q@1 G3@5 C4:h@1 | C4:q@1 G3@5 C4:h@1"
+ },
+ "sections": [
+  {
+   "title": "Are you sleeping?",
+   "bars": "1-4",
+   "text": "Right hand C position. C D E C twice (1 2 3 1), then E F G (3 4 5) twice."
+  },
+  {
+   "title": "Morning bells are ringing",
+   "bars": "5-6",
+   "text": "Fast notes! G A G F are eighth notes, two per beat. Use fingers 4 5 4 3 - your hand stretches so finger 2 plays E and the thumb plays C."
+  },
+  {
+   "title": "Ding dang dong",
+   "bars": "7-8",
+   "text": "Left hand only: put your left thumb on middle C and your pinky on the G below. Ring the bells: C G C."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

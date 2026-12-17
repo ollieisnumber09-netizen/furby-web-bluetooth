@@ -1,0 +1,25 @@
+{
+ "title": "Row, Row, Row Your Boat",
+ "composer": "Traditional (1852)",
+ "bpm": 66,
+ "time": "6/8",
+ "level": "Beginner",
+ "about": "A song in 6/8 time: it swings in two big beats per bar, each split into three.",
+ "parts": {
+  "R": "C4:q.@1 C4:q.@1 | C4:q@1 D4:e@2 E4:q.@3 | E4:q@3 D4:e@2 E4:q@3 F4:e@4 | G4:h.@5 | C5:e@5 C5@5 C5@5 G4@2 G4@2 G4@2 | E4@3 E4@3 E4@3 C4@1 C4@1 C4@1 | G4:q@5 F4:e@4 E4:q@3 D4:e@2 | C4:h.@1",
+  "L": "C3:h.@5 | C3:h.@5 | C3:h.@5 | C3:h.@5 | C3:h.@5 | C3:h.@5 | G3:h.@1 | C3:h.@5"
+ },
+ "sections": [
+  {
+   "title": "Row, row, row your boat",
+   "bars": "1-4",
+   "text": "Count in 6: ONE two three FOUR five six. Long-short patterns: a quarter note (2 counts) followed by an eighth (1 count). Right hand C position, climbing up to G."
+  },
+  {
+   "title": "Merrily, merrily",
+   "bars": "5-8",
+   "text": "Move your right hand up so your pinky can reach the high C (finger 2 on G), then come back to C position for E E E C C C. Finish: G F E D C."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

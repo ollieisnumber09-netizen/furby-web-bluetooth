@@ -1,0 +1,33 @@
+{
+ "title": "Whole steps and half steps",
+ "bpm": 72,
+ "labels": "all",
+ "about": "A HALF step is the very next key (black or white). A WHOLE step is two half steps. Every major scale follows the same pattern: W W H W W W H.",
+ "steps": [
+  "listen",
+  "R@0.7"
+ ],
+ "parts": {
+  "R": "E4:h@2 F4:h@3 | B4:h@2 C5:h@3 | C4:h@2 C#4:h@3 | r:w | C4:h@1 D4:h@2 | E4:h@2 F#4:h@3 | A4:h@2 B4:h@3 | r:w | C4:q@1 D4@2 E4@3 F4@1 | G4@2 A4@3 B4@4 C5@5"
+ },
+ "sections": [
+  {
+   "title": "Half steps",
+   "bars": "1-4",
+   "text": "E to F and B to C are half steps with no black key in between - the only two places on the piano where white keys are neighbours. C to C-sharp is also a half step."
+  },
+  {
+   "title": "Whole steps",
+   "bars": "5-8",
+   "text": "A whole step skips one key: C to D (skipping C-sharp), E to F-sharp (skipping F), A to B."
+  },
+  {
+   "title": "The major scale pattern",
+   "bars": "9-10",
+   "text": "C D E F G A B C: whole, whole, HALF (E-F), whole, whole, whole, HALF (B-C). Start this pattern on any key and you get that key's major scale."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

@@ -1,0 +1,27 @@
+{
+ "title": "Broken chords: Alberti bass",
+ "bpm": 80,
+ "labels": "c",
+ "about": "Classical composers like Mozart often broke chords into a rocking pattern: bottom, top, middle, top. It's called Alberti bass.",
+ "steps": [
+  "listen",
+  "L@0.6",
+  "L@0.9",
+  "both@0.6",
+  "play@0.8"
+ ],
+ "parts": {
+  "L": "C3:e@5 G3@1 E3@3 G3@1 C3@5 G3@1 E3@3 G3@1 | B2@5 G3@1 D3@3 G3@1 B2@5 G3@1 D3@3 G3@1 | C3@5 A3@1 F3@2 A3@1 C3@5 A3@1 F3@2 A3@1 | C3@5 G3@1 E3@3 G3@1 C3:h@5",
+  "R": "E4:w@3 | D4:w@2 | C4:h@1 F4:h@4 | E4:w@3"
+ },
+ "sections": [
+  {
+   "title": "Rocking left hand",
+   "bars": "1-4",
+   "text": "Left hand: low, high, middle, high - fingers 5 1 3 1. Chords: C, then G (move your pinky down to B), then F (C F A with 5 2 1), then C. The right hand plays a slow melody on top. Keep the left hand quiet and even."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

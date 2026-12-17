@@ -1,0 +1,35 @@
+{
+ "title": "Jingle Bells (chorus)",
+ "composer": "James Lord Pierpont (1857)",
+ "bpm": 112,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "The chorus fits in C position. Watch for the dotted rhythm in bar 3 and the repeated F's.",
+ "parts": {
+  "R": "E4:q@3 E4@3 E4:h@3 | E4:q@3 E4@3 E4:h@3 | E4:q@3 G4@5 C4:q.@1 D4:e@2 | E4:w@3 | F4:q@4 F4@4 F4:q.@4 F4:e@4 | F4:q@4 E4@3 E4@3 E4:e@3 E4@3 | E4:q@3 D4@2 D4@2 E4@3 | D4:h@2 G4:h@5 | E4:q@3 E4@3 E4:h@3 | E4:q@3 E4@3 E4:h@3 | E4:q@3 G4@5 C4:q.@1 D4:e@2 | E4:w@3 | F4:q@4 F4@4 F4@4 F4@4 | F4@4 E4@3 E4@3 E4:e@3 E4@3 | G4:q@5 G4@5 F4@4 D4@2 | C4:w@1",
+  "L": "C3:w@5 | C3:w@5 | C3:w@5 | C3:w@5 | F3:w@2 | C3:w@5 | G3:w@1 | G3:w@1 | C3:w@5 | C3:w@5 | C3:w@5 | C3:w@5 | F3:w@2 | C3:w@5 | G3:w@1 | C3:w@5"
+ },
+ "sections": [
+  {
+   "title": "Jingle bells, jingle bells",
+   "bars": "1-4",
+   "text": "Right hand C position. Lots of E's with finger 3! Bar 3: E G C D - jump from G (pinky) down to C (thumb). The C is long, the D short.\nLeft hand pinky holds C."
+  },
+  {
+   "title": "Oh what fun it is to ride",
+   "bars": "5-8",
+   "text": "Four F's with finger 4, then E's. Bar 6 ends with two quick E's. Bar 8: D then G. Left hand: F (finger 2), C, then G (thumb)."
+  },
+  {
+   "title": "Jingle bells again",
+   "bars": "9-12",
+   "text": "Same as the start."
+  },
+  {
+   "title": "Ending",
+   "bars": "13-16",
+   "text": "This time the ending goes G G F D, then C. Left hand: F, C, G, C."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

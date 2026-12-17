@@ -1,0 +1,44 @@
+{
+ "title": "C major scale",
+ "bpm": 80,
+ "labels": "c",
+ "about": "Eight notes, all white keys. The thumb tucks UNDER (right hand going up) and finger 3 crosses OVER (left hand going up).",
+ "steps": [
+  "listen",
+  "R@0.6",
+  "R@0.9",
+  "L@0.6",
+  "L@0.9"
+ ],
+ "parts": {
+  "R": "C4:q@1 D4@2 E4@3 F4@1 | G4@2 A4@3 B4@4 C5@5 | C5@5 B4@4 A4@3 G4@2 | F4@1 E4@3 D4@2 C4@1 | r:w | r:w | r:w | r:w",
+  "L": "r:w | r:w | r:w | r:w | C3:q@5 D3@4 E3@3 F3@2 | G3@1 A3@3 B3@2 C4@1 | C4@1 B3@2 A3@3 G3@1 | F3@2 E3@3 D3@4 C3@5"
+ },
+ "sections": [
+  {
+   "title": "Right hand",
+   "bars": "1-4",
+   "text": "Fingers 1 2 3 (C D E), then tuck your THUMB under to F, then 2 3 4 5 (G A B C). Coming down: 5 4 3 2 1, then finger 3 crosses over the thumb to E, then 2 1. Keep your wrist level and smooth.",
+   "steps": [
+    "listen",
+    "R@0.6",
+    "R@0.9",
+    "play@0.7"
+   ]
+  },
+  {
+   "title": "Left hand",
+   "bars": "5-8",
+   "text": "Left hand going up: 5 4 3 2 1 (C to G), then finger 3 crosses OVER the thumb to A, then 2 1 (B C). Coming down: 1 2 3 (C B A), then the thumb tucks UNDER to G, then 2 3 4 5.",
+   "steps": [
+    "listen",
+    "L@0.6",
+    "L@0.9",
+    "play@0.7"
+   ]
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}
