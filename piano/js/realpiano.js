@@ -53,12 +53,12 @@ export class RealPiano {
 		this.active = true;
 		app.piano.setRealMode(true);
 		app.piano.stand.visible = false;
-		app.piano.overlayRange = [this.range.lo, this.range.hi];
+		app.piano.overlayRange = [21, 108];
 		app.rig.forceHidden = true;
 		app.handles.forEach(h => { h.visible = false; });
 		app.player.autoOther = false; // the mic must not hear the headset playing the other hand
 		this.listener.sensitivity = SENS[this.sens];
-		this.listener.range = [Math.max(21, this.range.lo - 2), Math.min(108, this.range.hi + 2)];
+		this.listener.range = [21, 108];
 		if (!this.loadPlacement()) this.startCalibration();
 		else this.checkC = true;
 	}
@@ -84,7 +84,7 @@ export class RealPiano {
 
 	loadPlacement() {
 		const s = this.saved;
-		if (!s || !s.p || s.size !== this.size) return false;
+		if (!s || !s.p) return false;
 		const g = this.app.piano.group;
 		g.position.fromArray(s.p); g.rotation.set(0, s.yaw, 0); g.scale.setScalar(s.s || 1);
 		return true;
@@ -103,99 +103,149 @@ export class RealPiano {
 		this.app.coach.dirty();
 	}
 
+	// Auto line-up: you press three C's the app asks for. The mic tells us WHICH key
+	// went down, your tracked fingertip tells us WHERE it is. Three points give the
+	// keyboard's position, direction and height - no measuring needed.
 	startCalibration() {
 		this.calibrating = true; this.checkC = false;
-		this.hist = []; this.progress = 0; this.msg = 'Touch the two end keys…';
-		this.t0 = this.app._lastT || 0;
+		this.steps = [
+			{ m: 60, hand: 'right', text: 'Press MIDDLE C with your right pointer finger', hint: 'Middle C is the white key just left of the two black keys nearest the middle of your piano.' },
+			{ m: 36, hand: 'left', text: 'Press the C two octaves LOWER (C2) with your left pointer finger', hint: 'Count down: skip one C to your left, then play the next C.' },
+			{ m: 84, hand: 'right', text: 'Press the C two octaves HIGHER (C6) with your right pointer finger', hint: 'Count up: skip one C to your right, then play the next C.' },
+		];
+		this.step = 0; this.points = {}; this.msg = '';
+		this.trail = { left: [], right: [] };
 		const cam = this.app.renderer.xr.getCamera();
 		const head = new THREE.Vector3(); cam.getWorldPosition(head);
 		const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()));
 		fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
 		const p = this.panel.mesh;
-		p.position.copy(head).addScaledVector(fwd, 0.6); p.position.y += 0.05;
+		p.position.copy(head).addScaledVector(fwd, 0.65); p.position.y += 0.12;
 		p.lookAt(head.x, p.position.y, head.z);
 		this.panel.setVisible(true); this.panel.dirty = true;
+		this.app.piano.overlay.visible = false; // nothing to show until we know where the piano is
 		this.app.coach.dirty();
 	}
 
 	finishCalibration(ok) {
 		this.calibrating = false;
 		this.panel.setVisible(false);
-		for (const m of [this.range.lo, this.range.hi]) { const k = this.app.piano.keys.get(m); if (k) k.pulse = false; }
-		if (ok) { this.save(); this.app.audio.chime(); this.checkC = true; this.app.listenerSuppress(1.2); }
+		this.app.piano.overlay.visible = true;
+		if (ok) { this.save(); this.app.audio.chime(); this.app.listenerSuppress(1.2); this.app.toastXR('Piano found! Pick a lesson and play', 4); }
 		else this.loadPlacement();
 		this.app.coach.dirty();
 	}
 
 	_draw(p) {
 		const W = p.W;
-		p.text('Line up your piano', 40, 74, { size: 44, weight: 800 });
-		let x = 40;
-		const bw = (W - 80 - 3 * 12) / 4;
-		for (const n of [49, 61, 76, 88]) {
-			p.button(x, 104, bw, 66, `${n} keys`, () => this.setSize(n), { active: this.size === n, size: 26 });
-			x += bw + 12;
+		p.text('Finding your piano', 40, 74, { size: 44, weight: 800 });
+		const st = this.steps?.[this.step];
+		// step dots
+		for (let i = 0; i < 3; i++) {
+			p.g.fillStyle = i < this.step ? THEME.good : i === this.step ? THEME.accent : 'rgba(255,255,255,0.15)';
+			p.g.beginPath(); p.g.arc(W - 160 + i * 50, 60, 15, 0, Math.PI * 2); p.g.fill();
 		}
-		const r = this.range;
-		p.para(`Put your LEFT index finger on the lowest key (${prettyName(r.lo)}) and your RIGHT index finger on the highest key (${prettyName(r.hi)}), resting on the key tops near the front edge. Hold still.`, 40, 186, W - 80, { size: 24, color: THEME.dim });
-		const w = W - 80;
-		p.g.fillStyle = 'rgba(255,255,255,0.1)'; p.g.fillRect(40, 380, w, 14);
-		p.g.fillStyle = THEME.good; p.g.fillRect(40, 380, w * (this.progress || 0), 14);
-		p.text(this.msg || '', 40, 432, { size: 26, color: THEME.text, base: 'middle' });
-		p.button(40, p.H - 112, 220, 70, 'Use this', () => this.finishCalibration(true), { size: 26 });
+		if (st) {
+			let y = p.para(`${this.step + 1}. ${st.text}`, 40, 108, W - 80, { size: 33, weight: 700, color: st.hand === 'left' ? THEME.accent2 : THEME.accent });
+			p.para(st.hint, 40, y + 4, W - 80, { size: 25, color: THEME.dim });
+		}
+		if (this.msg) p.text(this.msg, 40, p.H - 150, { size: 25, color: THEME.gold, base: 'middle' });
+		p.button(40, p.H - 112, 220, 70, 'Start over', () => this.startCalibration(), { size: 26 });
 		p.button(W - 40 - 200, p.H - 112, 200, 70, 'Cancel', () => this.finishCalibration(false), { size: 26 });
 	}
 
-	_calibrate(now, dt) {
-		const L = this.app.rig.hand('left'), R = this.app.rig.hand('right');
-		const piano = this.app.piano;
-		for (const m of [this.range.lo, this.range.hi]) { const k = piano.keys.get(m); if (k) k.pulse = true; }
-		if (!L || !R) { this.msg = 'Show both hands to the headset'; this.hist = []; this.progress = 0; this.panel.dirty = true; return; }
-		const li = L.tipWorld[1].clone(), ri = R.tipWorld[1].clone();
-		const pad = (L.tipWorld[1].y - L.tipRadius[1] * 0.85 + R.tipWorld[1].y - R.tipRadius[1] * 0.85) / 2;
-		const xlo = keyCenterX(this.range.lo), xhi = keyCenterX(this.range.hi);
-		const d = new THREE.Vector3().subVectors(ri, li); d.y = 0;
-		const span = d.length();
-		const S = span / (xhi - xlo);
+	// remember where each fingertip pad has been lately (the key is heard a moment after it goes down)
+	_track(now) {
+		for (const side of ['left', 'right']) {
+			const h = this.app.rig.hand(side);
+			const tr = this.trail[side];
+			if (h) for (let i = 0; i < 5; i++) tr.push({ t: now, f: i, p: new THREE.Vector3(h.tipWorld[i].x, h.tipWorld[i].y - h.tipRadius[i] * 0.85, h.tipWorld[i].z) });
+			while (tr.length && now - tr[0].t > 0.6) tr.shift();
+		}
+	}
+
+	_capture(side) {
+		// the finger that pressed the key is the one that came down the furthest just now;
+		// use where it is at this moment (it is still holding the key down)
+		const h = this.app.rig.hand(side); if (!h) return null;
+		const tr = this.trail[side];
+		let best = null, bestDrop = -1;
+		for (let f = 1; f < 5; f++) { // thumbs are rarely used for this
+			const cur = new THREE.Vector3(h.tipWorld[f].x, h.tipWorld[f].y - h.tipRadius[f] * 0.85, h.tipWorld[f].z);
+			let hi = cur.y;
+			for (const e of tr) if (e.f === f && e.p.distanceTo(cur) < 0.12 && e.p.y > hi) hi = e.p.y; // ignore tracking jumps
+			const drop = hi - cur.y;
+			if (drop > bestDrop) { bestDrop = drop; best = cur; }
+		}
+		return best;
+	}
+
+	_solve() {
+		const P = this.points, piano = this.app.piano;
+		const a = P[36], b = P[84], c = P[60];
+		const d = new THREE.Vector3().subVectors(b, a); d.y = 0;
+		const span = d.length(), want = keyCenterX(84) - keyCenterX(36);
+		let S = span / want;
+		if (!(S > 0.85 && S < 1.15)) return { error: S < 1 ? 'Those keys seemed too close together' : 'Those keys seemed too far apart' };
+		S = Math.min(1.06, Math.max(0.94, S));
 		const yaw = Math.atan2(-d.z, d.x);
 		const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-		const local = new THREE.Vector3(xlo * S, 0, -0.035 * S).applyQuaternion(q);
-		const pos = new THREE.Vector3(li.x, pad, li.z).sub(local);
-
-		this.hist.push({ t: now, l: li, r: ri });
-		while (this.hist.length && now - this.hist[0].t > 1.3) this.hist.shift();
-		let still = true;
-		for (const h of this.hist) if (h.l.distanceTo(li) > 0.012 || h.r.distanceTo(ri) > 0.012) { still = false; break; }
-		const sizeOk = S > 0.88 && S < 1.12;
-		const g = piano.group;
-		const k = 1 - Math.exp(-dt * 10);
-		g.position.lerp(pos, k); g.quaternion.slerp(q, k);
-		g.scale.setScalar(g.scale.x + (S - g.scale.x) * k);
-		const held = this.hist.length ? now - this.hist[0].t : 0;
-		this.progress = still && sizeOk && now - this.t0 > 1 ? Math.min(1, held / 1.25) : 0;
-		this.msg = !sizeOk
-			? (S < 0.88 ? 'Hands are too close for ' + this.size + ' keys - check the size above' : 'Hands are too far apart for ' + this.size + ' keys - check the size above')
-			: still ? 'Hold still…' : 'Rest both index fingers on the end keys';
-		this.panel.dirty = true;
-		if (this.progress >= 1) {
-			g.position.copy(pos); g.quaternion.copy(q); g.scale.setScalar(S);
-			this.finishCalibration(true);
+		// each pressed point says where the keyboard origin must be; average them
+		const FINGER_Z = -0.045; // fingertips usually press a white key ~4.5 cm in from its front edge
+		const origin = new THREE.Vector3();
+		let topY = 0;
+		for (const [m, p] of [[36, a], [60, c], [84, b]]) {
+			const local = new THREE.Vector3(keyCenterX(m) * S, 0, FINGER_Z * S).applyQuaternion(q);
+			origin.add(new THREE.Vector3(p.x, 0, p.z).sub(local));
+			topY += p.y + 0.008; // the key was pressed down ~8-10 mm when it sounded
 		}
+		origin.multiplyScalar(1 / 3); origin.y = topY / 3;
+		const g = piano.group;
+		g.position.copy(origin); g.quaternion.copy(q); g.scale.setScalar(S);
+		return { ok: true };
+	}
+
+	_calibrate(now) {
+		this._track(now);
+		const st = this.steps[this.step];
+		this.listener.expected = new Set([st.m]);
+	}
+
+	_calibHeard(m) {
+		const st = this.steps[this.step];
+		if (m !== st.m) return;
+		const p = this._capture(st.hand);
+		if (!p) { this.msg = `Couldn't see your ${st.hand} hand - try again`; this.panel.dirty = true; return; }
+		this.points[st.m] = p;
+		this.msg = '';
+		this.app.audio.noteOn(st.m + 24, 0.25); setTimeout(() => this.app.audio.noteOff(st.m + 24), 200);
+		this.app.listenerSuppress(0.5);
+		this.step++;
+		if (this.step >= this.steps.length) {
+			const r = this._solve();
+			if (r.error) { this.msg = r.error + ' - let\'s try again'; this.step = 0; this.points = {}; this.panel.dirty = true; return; }
+			this.finishCalibration(true);
+			return;
+		}
+		this.panel.dirty = true;
 	}
 
 	update(now, dt) {
 		if (!this.active) return;
-		if (this.calibrating) this._calibrate(now, dt);
-		const exp = this.app.player.expectedNotes(this._exp, MIC_LAG);
-		if (this.checkC && !this.app.player.playing) exp.add(60);
-		this.listener.expected = exp;
+		if (this.calibrating) this._calibrate(now);
+		else {
+			const exp = this.app.player.expectedNotes(this._exp, MIC_LAG);
+			if (this.checkC && !this.app.player.playing) exp.add(60);
+			this.listener.expected = exp;
+		}
 		const mc = this.app.piano.keys.get(60);
-		if (mc) mc.pulse = this.checkC && !this.calibrating;
+		if (mc) mc.pulse = false;
 		this.listener.update(this.app.audio.ctx ? this.app.audio.ctx.currentTime : now);
 	}
 
 	_heard(m, strength, expected) {
-		if (!expected || this.calibrating) return;
+		if (this.calibrating) { if (expected) this._calibHeard(m); return; }
+		if (!expected) return;
 		const app = this.app;
 		if (this.checkC && m === 60 && !app.player.playing) {
 			this.checkC = false;
@@ -211,7 +261,7 @@ export class RealPiano {
 	get status() {
 		if (!this.active) return '';
 		if (this.micError) return this.micError;
-		if (this.checkC && !this.app.player.playing) return 'Play middle C on your piano to check it lines up';
+		if (this.checkC && !this.app.player.playing) return 'Play middle C to check the lights line up (Settings → Find piano to redo)';
 		return null;
 	}
 }

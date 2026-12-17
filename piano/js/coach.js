@@ -287,7 +287,7 @@ export class Coach {
 			row('Mic', [['low', 'Strict'], ['normal', 'Normal'], ['high', 'Sensitive']], real.sens, v => real.setSensitivity(v));
 		}
 		p.text('Piano', 50, y + 44, { size: 28, color: THEME.dim, base: 'middle' });
-		if (real?.active) p.button(300, y + 8, 330, 70, 'Line up keys…', () => real.startCalibration(), { size: 27, color: THEME.accent2 });
+		if (real?.active) p.button(300, y + 8, 330, 70, 'Find piano again…', () => real.startCalibration(), { size: 27, color: THEME.accent2 });
 		else p.button(300, y + 8, 330, 70, 'Place on desk…', () => this.app.startPlacement(), { size: 27, color: THEME.accent2 });
 		p.button(645, y + 8, W - 50 - 645, 70, 'Height / move…', () => { this.app.showNudge = !this.app.showNudge; this.dirty(); }, { size: 27, active: this.app.showNudge, color: THEME.accent2 });
 		y += 88;
@@ -466,7 +466,7 @@ export class Coach {
 		const rs = this.app.real?.status;
 		const xt = this.app.xrToast && this.app.xrToast.until > (this.app._lastT || 0) ? this.app.xrToast.msg : null;
 		if (this.app.placing) { msg = this.app.placeMsg; col = THEME.accent2; }
-		else if (this.app.real?.calibrating) { msg = 'Line up: touch the two end keys'; col = THEME.accent2; }
+		else if (this.app.real?.calibrating) { msg = 'Finding your piano: press the C it asks for'; col = THEME.accent2; }
 		else if (xt) { msg = xt; col = THEME.good; }
 		else if (rs && !(this.song && this.app.player.playing)) { msg = rs; col = THEME.gold; }
 		else if (!this.song) msg = 'Free play - pick a lesson on the left';
