@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room Chess</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1713; color: #f3ead8; font-family: system-ui, sans-serif; }
+  #lobby { max-width: 720px; margin: 0 auto; padding: 28px 24px; text-align: center; }
+  h1 { font-size: 52px; margin: 8px 0 4px; letter-spacing: 1px; }
+  .sub { opacity: .75; font-size: 20px; margin-bottom: 26px; }
+  button { font-size: 26px; padding: 18px 26px; margin: 8px; border-radius: 16px; border: 0; cursor: pointer;
+           background: #e9d4a6; color: #2b1d10; font-weight: 700; min-width: 260px; }
+  button.alt { background: #6d4a2c; color: #f3ead8; }
+  button.go { background: #59b86b; color: #0f2a14; font-size: 34px; padding: 24px 40px; }
+  button:disabled { opacity: .4; }
+  input { font-size: 40px; width: 200px; text-align: center; letter-spacing: 10px; padding: 12px; border-radius: 14px; border: 0; }
+  .card { background: #2a231c; border-radius: 22px; padding: 22px; margin: 18px 0; }
+  #code { font-size: 72px; font-weight: 800; letter-spacing: 14px; color: #ffd98a; }
+  #status { font-size: 22px; min-height: 30px; margin-top: 12px; }
+  .hidden { display: none; }
+  .tips { text-align: left; font-size: 18px; opacity: .8; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="lobby">
+  <h1>♞ Room Chess</h1>
+  <div class="sub">Chess on your real table, in passthrough, with your hands.</div>
+
+  <div id="menu" class="card">
+    <button id="hostBtn">Host a game</button>
+    <button id="joinShowBtn" class="alt">Join a friend</button><br>
+    <button id="soloBtn" class="alt">One headset (pass and play)</button>
+  </div>
+
+  <div id="hostCard" class="card hidden">
+    <div>Tell your friend this code:</div>
+    <div id="code">····</div>
+    <div>You are <b>White</b>.</div>
+  </div>
+
+  <div id="joinCard" class="card hidden">
+    <div style="margin-bottom:10px">Type your friend's code:</div>
+    <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="0000">
+    <button id="joinBtn">Join</button>
+    <div>You are <b>Black</b>.</div>
+  </div>
+
+  <div id="status"></div>
+  <button id="startBtn" class="go hidden">Start ▶</button>
+  <button id="backBtn" class="alt hidden">Back</button>
+
+  <div class="card tips">
+    <b>How to play</b><br>
+    • Sit at a table. The board appears in front of you.<br>
+    • Pinch (thumb + pointer finger) on a piece to pick it up, move it, and let go on a square.<br>
+    • Pinch the wooden edge of the board to move the board.<br>
+    • Poke the buttons on the side panel with your finger.<br>
+    • Controllers work too: hold the trigger instead of pinching.
+  </div>
+</div>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
