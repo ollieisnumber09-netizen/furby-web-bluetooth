@@ -28,3 +28,4 @@ button.off, button:disabled { opacity: 0.4; cursor: not-allowed; }
 #help .r { color: var(--accent); font-weight: 700; } #help .l { color: var(--accent2); font-weight: 700; }
 #help .small { font-size: 12px; color: #8a8fa0; }
 body.in-xr #bar, body.in-xr #no-xr { display: none; }
+button.primary.real { background: #5ddc8a; color: #06180c; }

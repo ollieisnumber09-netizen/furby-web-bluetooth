@@ -124,7 +124,8 @@ class TrackedHand {
 		const joints = this.hand.joints;
 		const ok = this.connected && this.isHand && joints && joints['index-finger-tip'] && joints['wrist']?.visible;
 		this.tipValid = !!ok;
-		this.view.visible = !!ok && this.rig.handStyle !== 'hidden';
+		this.view.visible = !!ok;
+		if (this.model) this.model.visible = this.rig.handStyle !== 'hidden' && !this.rig.forceHidden;
 		if (!ok) { for (const t of this.tipMarkers) t.mk.visible = false; return; }
 		for (let i = 0; i < 5; i++) {
 			const j = joints[TIPS[i]];
@@ -218,6 +219,7 @@ export class InputRig {
 	constructor(renderer, scene) {
 		this.renderer = renderer; this.scene = scene;
 		this.handStyle = 'natural';
+		this.forceHidden = false; // real-piano mode: your real hands show in passthrough
 		this.skinTone = 'light';
 		this.handMaterial = makeHandMaterial(this.handStyle, this.skinTone);
 		this.loader = new GLTFLoader().setPath('assets/hands/');

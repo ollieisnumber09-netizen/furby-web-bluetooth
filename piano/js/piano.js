@@ -278,6 +278,43 @@ export class Piano {
 		this.setLabelMode(this.labelMode);
 	}
 
+	// Glows laid on top of a REAL keyboard (passthrough mode).
+	buildOverlay() {
+		if (this.overlay) return;
+		const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+		const g = c.getContext('2d');
+		const img = g.createImageData(64, 128);
+		for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) {
+			const dx = Math.max(0, Math.abs(x - 31.5) - 18) / 14, dy = Math.max(0, Math.abs(y - 63.5) - 44) / 20;
+			const a = Math.max(0, 1 - Math.hypot(dx, dy));
+			const i = (y * 64 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * a * a);
+		}
+		g.putImageData(img, 0, 0);
+		const tex = new THREE.CanvasTexture(c);
+		this.overlay = new THREE.Group();
+		this.overlay.visible = false;
+		this.group.add(this.overlay);
+		const wGeo = new THREE.PlaneGeometry(DIM.whitePitch * 1.0, 0.06); wGeo.rotateX(-Math.PI / 2);
+		const bGeo = new THREE.PlaneGeometry(DIM.blackTopW * 1.25, 0.085); bGeo.rotateX(-Math.PI / 2);
+		for (const key of this.keys.values()) {
+			const mat = new THREE.MeshBasicMaterial({ map: tex, color: '#000000', transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false });
+			const m = new THREE.Mesh(key.black ? bGeo : wGeo, mat);
+			m.position.set(keyCenterX(key.midi), key.black ? DIM.blackRise + 0.0012 : 0.0012, key.black ? -DIM.whiteLen + DIM.blackLen / 2 + 0.004 : -0.032);
+			m.renderOrder = 6;
+			this.overlay.add(m);
+			key.glow = m;
+		}
+		this.overlayRange = [LOWEST, HIGHEST];
+	}
+
+	setRealMode(on) {
+		this.realMode = on;
+		this.buildOverlay();
+		this.overlay.visible = on;
+		for (const k of this.keys.values()) k.mesh.visible = !on;
+		this.case.visible = !on;
+	}
+
 	setLabelMode(mode) {
 		this.labelMode = mode;
 		for (const { mesh, isC } of this.labels.values()) mesh.visible = mode === 'all' || (mode === 'c' && isC);
@@ -301,6 +338,16 @@ export class Piano {
 				const s = key.guide.strength;
 				col.lerp(key.guide.color, key.black ? s * 0.85 : s * 0.75);
 				em.copy(key.guide.color).multiplyScalar(s * (key.black ? 0.45 : 0.25));
+			}
+			if (key.glow && this.realMode) {
+				const inRange = key.midi >= this.overlayRange[0] && key.midi <= this.overlayRange[1];
+				const gc = key.glow.material.color;
+				gc.setRGB(0, 0, 0);
+				if (inRange && key.guide) gc.copy(key.guide.color).multiplyScalar(0.25 + 1.1 * key.guide.strength);
+				if (inRange && key.flash > 0) gc.lerp(key.flashColor, Math.min(1, key.flash));
+				if (inRange && key.pulse) gc.setRGB(1, 1, 1).multiplyScalar(0.4 + 0.4 * Math.sin(performance.now() / 160));
+				// unlit glows must not draw at all: in passthrough even black pixels write alpha
+				key.glow.visible = gc.r + gc.g + gc.b > 0.02;
 			}
 			if (key.flash > 0) {
 				col.lerp(key.flashColor, Math.min(1, key.flash) * 0.8);

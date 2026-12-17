@@ -193,13 +193,15 @@ export class PianoAudio {
 	click(accent = false, when = 0) {
 		const c = this.ctx; if (!c) return;
 		const t = Math.max(c.currentTime, when);
-		const o = c.createOscillator(), g = c.createGain();
-		o.type = 'square'; o.frequency.value = accent ? 1760 : 1175;
-		g.gain.setValueAtTime(0.0001, t);
-		g.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002);
-		g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-		o.connect(g); g.connect(this.metroGain);
-		o.start(t); o.stop(t + 0.06);
+		if (!this._clickBuf) {
+			const len = Math.floor(c.sampleRate * 0.03), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+			for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
+			this._clickBuf = b;
+		}
+		const s = c.createBufferSource(); s.buffer = this._clickBuf;
+		const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = accent ? 3200 : 2400; f.Q.value = 1.2;
+		const g = c.createGain(); g.gain.value = accent ? 1.4 : 0.9;
+		s.connect(f); f.connect(g); g.connect(this.metroGain); s.start(t);
 	}
 
 	// short pleasant chime used for "section passed"

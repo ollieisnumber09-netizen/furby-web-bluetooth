@@ -85,7 +85,7 @@ export class Player {
 	}
 
 	// --- user input ---------------------------------------------------------
-	userNoteOn(m) {
+	userNoteOn(m, lag = 0) {
 		this.userDown.add(m);
 		if (!this.playing || this.mode === 'listen') return;
 		if (this.beat < this.range[0] - (this.mode === 'wait' ? 1 : 0.5)) return;
@@ -113,7 +113,7 @@ export class Player {
 			return;
 		}
 		// play-along: nearest unplayed active note of that pitch within the window
-		const now = this.beat;
+		const now = this.beat - lag / spb;
 		const win = Math.max(0.16, 0.22 * Math.sqrt(this.tempo)) / spb; // in beats
 		let best = null, bd = 1e9;
 		for (const x of this.notes) {
@@ -133,6 +133,25 @@ export class Player {
 	}
 
 	userNoteOff(m) { this.userDown.delete(m); }
+
+	// Notes the microphone should listen for right now.
+	expectedNotes(out = new Set(), lag = 0) {
+		out.clear();
+		if (!this.playing || this.mode === 'listen' || !this.groups) return out;
+		if (this.mode === 'wait') {
+			const g = this.groups[this.groupIdx];
+			if (g && g[0].t - this.beat <= 0.6) for (const x of g) if (!x.done) out.add(x.m);
+			return out;
+		}
+		const now = this.beat - lag / this.spb;
+		const win = Math.max(0.16, 0.22 * Math.sqrt(this.tempo)) / this.spb;
+		for (const x of this.notes) {
+			if (x.done || x.missed || !this.isActive(x)) continue;
+			if (x.t < this.range[0] - 1e-6 || x.t >= this.range[1] - 1e-6) continue;
+			if (Math.abs(x.t - now) < win) out.add(x.m);
+		}
+		return out;
+	}
 
 	_advanceGroup() {
 		const g = this.groups[this.groupIdx];

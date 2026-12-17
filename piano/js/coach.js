@@ -282,13 +282,18 @@ export class Coach {
 		row('Notes fall', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], s.fall, v => this.app.setSetting('fall', v));
 		row('Sustain', [[false, 'Pedal up'], [true, 'Pedal down']], s.sustain, v => this.app.setSetting('sustain', v));
 		// piano placement
+		const real = this.app.real;
+		if (real?.active) {
+			row('Mic', [['low', 'Strict'], ['normal', 'Normal'], ['high', 'Sensitive']], real.sens, v => real.setSensitivity(v));
+		}
 		p.text('Piano', 50, y + 44, { size: 28, color: THEME.dim, base: 'middle' });
-		p.button(300, y + 8, 330, 70, 'Place on desk…', () => this.app.startPlacement(), { size: 27, color: THEME.accent2 });
+		if (real?.active) p.button(300, y + 8, 330, 70, 'Line up keys…', () => real.startCalibration(), { size: 27, color: THEME.accent2 });
+		else p.button(300, y + 8, 330, 70, 'Place on desk…', () => this.app.startPlacement(), { size: 27, color: THEME.accent2 });
 		p.button(645, y + 8, W - 50 - 645, 70, 'Height / move…', () => { this.app.showNudge = !this.app.showNudge; this.dirty(); }, { size: 27, active: this.app.showNudge, color: THEME.accent2 });
 		y += 88;
 		if (this.app.showNudge) {
-			const n = [['▲ up', () => this.app.nudge(0, 0.005, 0)], ['▼ down', () => this.app.nudge(0, -0.005, 0)], ['closer', () => this.app.nudge(0, 0, 0.01)], ['away', () => this.app.nudge(0, 0, -0.01)],
-				['◀', () => this.app.nudge(-0.02, 0, 0)], ['▶', () => this.app.nudge(0.02, 0, 0)], ['⟲', () => this.app.nudge(0, 0, 0, 2)], ['⟳', () => this.app.nudge(0, 0, 0, -2)]];
+			const n = [['▲ up', () => this.app.nudge(0, 0.003, 0)], ['▼ down', () => this.app.nudge(0, -0.003, 0)], ['closer', () => this.app.nudge(0, 0, 0.005)], ['away', () => this.app.nudge(0, 0, -0.005)],
+				['◀', () => this.app.nudge(-0.004, 0, 0)], ['▶', () => this.app.nudge(0.004, 0, 0)], ['⟲', () => this.app.nudge(0, 0, 0, 2)], ['⟳', () => this.app.nudge(0, 0, 0, -2)]];
 			let nx = 50; const nw = (W - 100 - 7 * 10) / 8;
 			for (const [lab, fn] of n) { p.button(nx, y + 4, nw, 62, lab, fn, { size: 24 }); nx += nw + 10; }
 			y += 76;
@@ -458,7 +463,12 @@ export class Coach {
 		g.fillStyle = 'rgba(16,18,28,0.85)'; g.fill();
 		const pl = this.app.player;
 		let msg = '', col = THEME.text;
+		const rs = this.app.real?.status;
+		const xt = this.app.xrToast && this.app.xrToast.until > (this.app._lastT || 0) ? this.app.xrToast.msg : null;
 		if (this.app.placing) { msg = this.app.placeMsg; col = THEME.accent2; }
+		else if (this.app.real?.calibrating) { msg = 'Line up: touch the two end keys'; col = THEME.accent2; }
+		else if (xt) { msg = xt; col = THEME.good; }
+		else if (rs && !(this.song && this.app.player.playing)) { msg = rs; col = THEME.gold; }
 		else if (!this.song) msg = 'Free play - pick a lesson on the left';
 		else if (pl.playing && pl.beat < pl.range[0]) {
 			const left = Math.ceil(pl.range[0] - pl.beat);

@@ -9,6 +9,7 @@ import { Player } from './player.js';
 import { Coach, store } from './coach.js';
 import { PanelInput, Panel, THEME } from './ui.js';
 import { importFile } from './song.js';
+import { RealPiano } from './realpiano.js';
 
 const SETTINGS_KEY = 'keystone-settings-v1';
 const PLACE_KEY = 'keystone-placement-v1';
@@ -153,9 +154,11 @@ class App {
 		this.placePanel.setVisible(false);
 		this.scene.add(this.placePanel.mesh);
 
-		this.panelInput = new PanelInput([...this.coach.panels, this.placePanel]);
+		this.real = new RealPiano(this);
+		this.panelInput = new PanelInput([...this.coach.panels, this.placePanel, this.real.panel]);
 		this._buildHandles();
 		this._buildSparkles();
+		this._buildFlyNotes();
 		this.applySettings();
 		this.coach.init();
 	}
@@ -189,6 +192,52 @@ class App {
 		}
 		this._sparkI = 0;
 	}
+
+	_buildFlyNotes() {
+		const c = document.createElement('canvas'); c.width = c.height = 128;
+		const g = c.getContext('2d');
+		g.shadowColor = '#fff'; g.shadowBlur = 18; g.fillStyle = '#fff';
+		g.beginPath(); g.ellipse(48, 92, 20, 15, -0.45, 0, Math.PI * 2); g.fill();   // note head
+		g.fillRect(64, 26, 7, 68);                                                     // stem
+		g.beginPath(); g.moveTo(71, 26); g.quadraticCurveTo(100, 44, 92, 70); g.quadraticCurveTo(90, 50, 71, 46); g.fill(); // flag
+		const tex = new THREE.CanvasTexture(c);
+		this.flyNotes = [];
+		for (let i = 0; i < 24; i++) {
+			const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+			s.visible = false; s.renderOrder = 9;
+			this.scene.add(s);
+			this.flyNotes.push({ s, life: 0, base: new THREE.Vector3(), phase: 0 });
+		}
+		this._flyI = 0;
+	}
+
+	// A glowing note that floats up off the key you just played correctly.
+	flyNote(midi, hand) {
+		const f = this.flyNotes[this._flyI++ % this.flyNotes.length];
+		this.piano.keyTopWorld(midi, f.base);
+		f.up = new THREE.Vector3(0, 1, 0);
+		f.s.material.color.copy(hand === 'L' ? HAND_COLORS.L : HAND_COLORS.R).lerp(new THREE.Color('#ffffff'), 0.25);
+		f.life = f.max = 1.3; f.phase = Math.random() * 6;
+		f.s.visible = true;
+	}
+
+	_updateFlyNotes(dt) {
+		for (const f of this.flyNotes) {
+			if (f.life <= 0) continue;
+			f.life -= dt;
+			if (f.life <= 0) { f.s.visible = false; continue; }
+			const k = 1 - f.life / f.max; // 0 -> 1
+			const rise = 0.38 * (1 - Math.pow(1 - k, 2));
+			f.s.position.copy(f.base);
+			f.s.position.y += 0.015 + rise;
+			f.s.position.x += Math.sin(f.phase + k * 7) * 0.01;
+			f.s.scale.setScalar(0.022 + 0.02 * Math.min(1, k * 3));
+			f.s.material.opacity = Math.min(1, (1 - k) * 1.6) * Math.min(1, k * 8);
+		}
+	}
+
+	toastXR(msg, secs = 3) { this.xrToast = { msg, until: (this._lastT || 0) + secs }; this.coach.dirty(); }
+	listenerSuppress(secs) { const c = this.audio.ctx; if (c) this.real.listener.ignoreUntil = c.currentTime + secs; }
 
 	_spark(midi, color) {
 		const pos = this.piano.keyTopWorld(midi);
@@ -226,7 +275,7 @@ class App {
 		this.player.userNoteOff(m);
 	}
 	_onHit(x, ok) {
-		if (ok) this._spark(x.m, x.h === 'L' ? HAND_COLORS.L : HAND_COLORS.R);
+		if (ok) { this._spark(x.m, x.h === 'L' ? HAND_COLORS.L : HAND_COLORS.R); this.flyNote(x.m, x.h); }
 		else this.piano.flash(x.m, HAND_COLORS.bad);
 	}
 
@@ -445,20 +494,26 @@ class App {
 	async enterXR(kind) {
 		await this.audio.start();
 		if (this.renderer.xr.isPresenting) return;
+		if (kind === 'real') {
+			// ask for the microphone BEFORE entering passthrough (the prompt can't show inside it)
+			const ok = await this.real.startMic();
+			if (!ok) { this._toast((this.real.micError || 'Microphone not available') + '. Allow the microphone and try again.', true); return; }
+		}
 		const sessionInit = { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', 'bounded-floor', 'layers'] };
 		let session;
 		try {
-			session = await navigator.xr.requestSession(kind === 'ar' ? 'immersive-ar' : 'immersive-vr', sessionInit);
+			session = await navigator.xr.requestSession(kind === 'vr' ? 'immersive-vr' : 'immersive-ar', sessionInit);
 		} catch (e) {
-			alert('Could not start ' + (kind === 'ar' ? 'mixed reality' : 'VR') + ': ' + e.message);
+			this._toast('Could not start ' + (kind === 'vr' ? 'VR' : 'mixed reality') + ': ' + e.message, true);
 			return;
 		}
 		this.mode = kind;
 		this.room.visible = kind === 'vr';
 		this.piano.stand.visible = kind === 'vr';
 		this.scene.background = null;
-		this.renderer.setClearAlpha(kind === 'ar' ? 0 : 1);
+		this.renderer.setClearAlpha(kind === 'vr' ? 1 : 0);
 		session.addEventListener('end', () => {
+			if (this.real.active) this.real.exit();
 			this.mode = 'desktop'; this.room.visible = true; this.piano.stand.visible = true;
 			this.renderer.setClearAlpha(1);
 			this.contacts.reset(); this.audio.allOff();
@@ -485,6 +540,10 @@ class App {
 		}
 		vrBtn.addEventListener('click', () => this.enterXR('vr'));
 		arBtn.addEventListener('click', () => this.enterXR('ar'));
+		const realBtn = document.getElementById('enter-real');
+		realBtn.addEventListener('click', () => this.enterXR('real'));
+		if (xr) xr.isSessionSupported('immersive-ar').then(ok => { if (!ok) setUnsupported(realBtn, 'Passthrough not supported here'); });
+		else setUnsupported(realBtn, 'WebXR not available');
 		const file = document.getElementById('file');
 		document.getElementById('add-song').addEventListener('click', () => file.click());
 		file.addEventListener('change', async () => {
@@ -582,8 +641,11 @@ class App {
 			const p = new THREE.Vector3(); cam.getWorldPosition(p);
 			if (p.lengthSq() > 0) {
 				this._needsPlace = false;
-				const had = this.loadPlacement();
-				if (!had) { this.placeInFront(); this.startPlacement(); }
+				if (this.mode === 'real') { this.placeInFront(); this.real.enter(); }
+				else {
+					const had = this.loadPlacement();
+					if (!had) { this.placeInFront(); this.startPlacement(); }
+				}
 			}
 		}
 
@@ -592,7 +654,7 @@ class App {
 		this.piano.group.updateMatrixWorld(true);
 
 		if (this.placing) this._updatePlacement(now, dt);
-		else this._updateGrabs();
+		else if (!this.real.active) this._updateGrabs();
 		this.piano.group.updateMatrixWorld(true);
 
 		// panels: poke with index fingers, point with rays / mouse
@@ -619,7 +681,7 @@ class App {
 		this.panelInput.end();
 
 		// keys
-		const depth = this.placing ? new Map() : this.contacts.update(fingers, now);
+		const depth = this.placing || this.real.active ? new Map() : this.contacts.update(fingers, now);
 		for (const [m, key] of this.piano.keys) {
 			let d = depth.get(m) || 0;
 			if (this.player.autoDepth.has(m)) d = Math.max(d, this.player.autoDepth.get(m));
@@ -635,6 +697,7 @@ class App {
 		}
 
 		this.player.update(dt);
+		this.real.update(now, dt);
 		// fingertip cues
 		const cue = { L: [0, 0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0, 0] };
 		for (const c of this.player.cues || []) cue[c.h][c.f] = Math.max(cue[c.h][c.f], c.s);
@@ -647,6 +710,7 @@ class App {
 
 		this.piano.update(dt);
 		this._updateSparkles(dt);
+		this._updateFlyNotes(dt);
 		this._hudT = (this._hudT || 0) + dt;
 		if (this._hudT > 0.12) { this._hudT = 0; this.coach.hud.dirty = true; }
 		for (const p of this.panelInput.panels) p.update(now);
