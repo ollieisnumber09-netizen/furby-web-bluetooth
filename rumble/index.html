@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Rainbow Rumble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div id="pad" hidden>
+    <button data-l="0" aria-label="Left">&#9664;</button>
+    <button data-l="1" aria-label="Down">&#9660;</button>
+    <button data-l="2" aria-label="Up">&#9650;</button>
+    <button data-l="3" aria-label="Right">&#9654;</button>
+  </div>
+
+  <section id="menu" class="panel">
+    <h1>Rainbow Rumble</h1>
+    <p class="sub">A rhythm battle you play with a friend from a link. Take turns singing, hit the arrows, beat their score.</p>
+    <label>Your name <input id="name" maxlength="12" autocomplete="off" placeholder="Player"></label>
+    <div class="row" id="looks">
+      <div>
+        <span class="lab">Monster</span>
+        <div class="seg" id="styles"></div>
+      </div>
+      <div>
+        <span class="lab">Colour</span>
+        <div class="swatches" id="colors"></div>
+      </div>
+    </div>
+    <button class="big" id="btnHost">Make a room for a friend</button>
+    <div class="row join">
+      <input id="code" inputmode="numeric" maxlength="4" placeholder="Code">
+      <button class="big alt" id="btnJoin">Join</button>
+    </div>
+    <button class="ghost" id="btnSolo">Practice against the computer</button>
+    <p class="hint">Keys: arrows, WASD or DFJK. On a tablet, tap the big buttons.</p>
+  </section>
+
+  <section id="room" class="panel" hidden>
+    <h2 id="roomTitle">Your room</h2>
+    <div id="codeBox"><span class="lab">Room code</span><b id="roomCode">----</b>
+      <button class="ghost small" id="btnCopy">Copy invite link</button>
+      <input id="linkOut" readonly hidden>
+    </div>
+    <p id="status" class="status">Getting a room code…</p>
+    <div id="players"></div>
+    <div id="hostOpts">
+      <span class="lab">Song</span>
+      <div class="seg" id="songs"></div>
+      <span class="lab">Difficulty</span>
+      <div class="seg" id="diffs"></div>
+      <span class="lab">You play</span>
+      <div class="seg" id="sides"></div>
+    </div>
+    <p id="guestInfo" class="status" hidden></p>
+    <button class="big" id="btnStart" disabled>Start</button>
+    <button class="ghost" id="btnLeave">Leave</button>
+  </section>
+
+  <section id="results" class="panel" hidden>
+    <h2 id="resTitle">Results</h2>
+    <div id="resBody"></div>
+    <button class="big" id="btnAgain">Back to the room</button>
+  </section>
+
+  <div id="toast" hidden></div>
+</div>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
