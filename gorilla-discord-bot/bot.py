@@ -259,11 +259,28 @@ async def set_status(guild: discord.Guild, t: sqlite3.Row, status: str, by: str,
 @bot.event
 async def on_ready():
     print(f"Logged in as {bot.user} in {len(bot.guilds)} server(s)")
+    await apply_avatar()
     if not bot.guilds:
         print("Not in any server yet. Invite me with:\n" + invite_url())
     for guild in bot.guilds:
         await sync_commands(guild)
         await backfill(guild)
+
+
+async def apply_avatar():
+    """Set the bot's profile picture from bot-avatar.png once (and again if the file changes)."""
+    pic, mark = HERE / "bot-avatar.png", HERE / ".avatar-applied"
+    if not pic.exists():
+        return
+    stamp = str(pic.stat().st_mtime_ns)
+    if mark.exists() and mark.read_text() == stamp:
+        return
+    try:
+        await bot.user.edit(avatar=pic.read_bytes())
+        mark.write_text(stamp)
+        print("Profile picture set from bot-avatar.png")
+    except discord.HTTPException as e:
+        print(f"Couldn't set profile picture yet: {e}")
 
 
 def invite_url() -> str:
