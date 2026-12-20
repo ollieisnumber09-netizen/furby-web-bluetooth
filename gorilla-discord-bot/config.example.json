@@ -1,0 +1,14 @@
+{
+  "token": "PASTE_YOUR_BOT_TOKEN_HERE",
+  "watched_channels": {
+    "bug-reports": "bug",
+    "player-reports": "report"
+  },
+  "staff_role": "Staff",
+  "log_channel": "report-log",
+  "digest_channel": "staff-chat",
+  "digest_hour_utc": 17,
+  "stale_hours": 48,
+  "backfill_limit": 200,
+  "auto_setup": true
+}
