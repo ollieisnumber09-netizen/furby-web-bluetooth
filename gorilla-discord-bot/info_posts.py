@@ -37,7 +37,7 @@ BUG_TEMPLATE = (
     "How to make it happen again (steps):\n"
     "1.\n2.\n3.\n"
     "How often: every time / sometimes / once\n"
-    "Device: Quest 2 / Quest 3 / Quest Pro / Phone / PC VR\n"
+    "Headset: Quest 2 / Quest 3 / Quest 3S / Quest Pro\n"
     "Game version:\n"
     "Game mode or room: (lobby, red light green light, cookie cutting, hide and seek...)\n"
     "```\n"

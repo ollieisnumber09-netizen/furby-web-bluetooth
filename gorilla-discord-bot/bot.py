@@ -549,7 +549,7 @@ LAYOUT = [
 READ_ONLY = {"welcome", "rules", "announcements", "updates"}
 GUIDELINES = {
     "bug-reports": "One bug per post. Say what happened, what you expected, your device "
-                   "(Quest 2/3, PC VR, phone) and the game version. Clips help a lot.",
+                   "(Quest 2, 3, 3S or Pro) and the game version. Clips help a lot.",
     "player-reports": "Give the player's in-game name, what they did, roughly when, and a clip or "
                       "screenshot if you have one. False reports can get you muted.",
 }
