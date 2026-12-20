@@ -39,8 +39,8 @@ for u, v in EYES:
 
 # --- glasses
 black = bpy.data.materials.new('Frame'); black.use_nodes = True
-b = black.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.01, 0.01, 0.012, 1)
-b.inputs['Roughness'].default_value = 0.25
+b = black.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.025, 0.022, 0.022, 1)
+b.inputs['Roughness'].default_value = 0.8
 glass = bpy.data.materials.new('Lens'); glass.use_nodes = True
 g = glass.node_tree.nodes['Principled BSDF']; g.inputs['Base Color'].default_value = (0.8, 0.9, 1, 1)
 g.inputs['Roughness'].default_value = 0.02; g.inputs['Transmission Weight'].default_value = 1.0; g.inputs['IOR'].default_value = 1.05
@@ -51,25 +51,25 @@ zc = sum(c.z for c in centers) / 2
 centers = [Vector((c.x, min(cc.y for cc in centers), zc)) for c in centers]
 parts = []
 for c in centers:
-    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=r * 0.16, major_segments=48, minor_segments=12,
-                                     location=c, rotation=(math.radians(90), 0, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=r * 0.2, major_segments=8, minor_segments=4,
+                                     location=c, rotation=(math.radians(90), math.radians(22.5), 0))
     o = bpy.context.object; o.data.materials.append(black); parts.append(o)
-    bpy.ops.mesh.primitive_cylinder_add(radius=r * 0.97, depth=r * 0.06, vertices=48, location=c, rotation=(math.radians(90), 0, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=r * 0.97, depth=r * 0.06, vertices=8, location=c, rotation=(math.radians(90), math.radians(22.5), 0))
     o = bpy.context.object; o.data.materials.append(glass); parts.append(o)
 def bar(p0, p1, rad):
     d = p1 - p0
-    bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=d.length, vertices=16, location=(p0 + p1) / 2)
+    bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=d.length, vertices=4, location=(p0 + p1) / 2)
     o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.data.materials.append(black)
     parts.append(o)
 L, R = sorted(centers, key=lambda c: c.x)
-bar(L + Vector((r * 0.9, 0, r * 0.3)), R + Vector((-r * 0.9, 0, r * 0.3)), r * 0.12)
+bar(L + Vector((r * 0.9, 0, r * 0.3)), R + Vector((-r * 0.9, 0, r * 0.3)), r * 0.16)
 # temple arms run back over the sides of the head
 headw = ape.dimensions.x
 for c, s in ((L, -1), (R, 1)):
     p0 = c + Vector((s * r * 1.05, 0, r * 0.2))
     p1 = Vector((s * 0.115, c.y + 0.16, c.z + r * 0.25))
-    bar(p0, p1, r * 0.09)
-for o in parts: o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+    bar(p0, p1, r * 0.14)
+for o in parts: o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons))
 
 # --- scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48; sc.cycles.use_denoising = True
