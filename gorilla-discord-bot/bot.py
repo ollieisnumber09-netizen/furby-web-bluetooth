@@ -15,6 +15,8 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
+import info_posts as IP
+
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / "config.json").read_text())
 TOKEN = os.environ.get("DISCORD_TOKEN") or CONFIG.get("token", "")
@@ -308,14 +310,7 @@ async def on_guild_join(guild: discord.Guild):
     if CONFIG.get("auto_setup", True) and is_fresh(guild):
         made = await build_server(guild, clean_defaults=True)
         print("Built server: " + ", ".join(made))
-        welcome = find_channel(guild, "staff-chat")
-        if welcome:
-            await welcome.send(
-                f"👋 I set up the server. Players post in <#{_id(guild, 'bug-reports')}> and "
-                f"<#{_id(guild, 'player-reports')}>; every post gets a ticket number.\n"
-                f"Staff react 👀 (working on it), ✅ (done) or ❌ (won't fix). "
-                f"Live cards for every ticket are in <#{_id(guild, 'report-log')}>.\n"
-                f"Give your mods the **{STAFF_ROLE}** role. Commands: `/tickets`, `/ticket`, `/done`, `/stats`.")
+        print("Posted: " + ", ".join(await post_info(guild)))
     await backfill(guild)
 
 
@@ -340,6 +335,8 @@ async def backfill(guild: discord.Guild):
                     try:
                         starter = await th.fetch_message(th.id)
                     except discord.HTTPException:
+                        continue
+                    if th.owner_id == bot.user.id:
                         continue
                     if not starter.author.bot and await track(starter, kind, quiet=True):
                         added += 1
@@ -617,11 +614,69 @@ async def build_server(g: discord.Guild, clean_defaults: bool = False) -> list[s
     return made
 
 
+async def already_posted(ch) -> bool:
+    try:
+        if isinstance(ch, discord.ForumChannel):
+            return any(t.owner_id == bot.user.id for t in ch.threads)
+        async for m in ch.history(limit=30):
+            if m.author.id == bot.user.id:
+                return True
+    except discord.HTTPException:
+        return True
+    return False
+
+
+async def post_info(g: discord.Guild) -> list[str]:
+    """Post rules, welcome text and templates in channels where the bot hasn't posted yet."""
+    done = []
+    ch = lambda n: discord.utils.get(g.channels, name=n)
+    mention = lambda n: ch(n).mention if ch(n) else f"#{n}"
+
+    async def send(name, **kw):
+        c = ch(name)
+        if c is None or await already_posted(c):
+            return
+        if isinstance(c, discord.ForumChannel):
+            title = kw.pop("title")
+            th = await c.create_thread(name=title, **kw)
+            try:
+                await th.thread.edit(pinned=True)
+            except discord.HTTPException:
+                pass
+        else:
+            kw.pop("title", None)
+            msg = await c.send(**kw)
+            try:
+                await msg.pin()
+            except discord.HTTPException:
+                pass
+        done.append(f"#{name}")
+
+    rules = discord.Embed(title="📜 Gorilla Games rules", color=0xF5C518,
+                          description="Break these and staff can warn, mute, kick or ban you.")
+    for i, (head, body) in enumerate(IP.RULES, 1):
+        rules.add_field(name=f"{i}. {head}", value=body, inline=False)
+    rules.add_field(name="⚖️ Punishments", value=IP.PUNISHMENTS, inline=False)
+    rules.add_field(name="📨 Appeals", value=IP.APPEALS, inline=False)
+    await send("rules", embed=rules)
+    await send("welcome", content=IP.WELCOME.format(
+        rules=mention("rules"), announcements=mention("announcements"), updates=mention("updates"),
+        general=mention("general"), lfg=mention("looking-for-group"), bugs=mention("bug-reports"),
+        reports=mention("player-reports"), suggestions=mention("suggestions")))
+    await send("bug-reports", title="📌 How to report a bug (template)", content=IP.BUG_TEMPLATE)
+    await send("player-reports", title="📌 How to report a player (template)", content=IP.REPORT_TEMPLATE)
+    await send("suggestions", content=IP.SUGGESTIONS)
+    await send("looking-for-group", content=IP.LFG)
+    await send("staff-chat", content=IP.STAFF_GUIDE)
+    return done
+
+
 @bot.tree.command(description="Create the Gorilla Games channels, roles and forum tags (skips anything that exists)")
 @app_commands.default_permissions(administrator=True)
 async def setup(inter: discord.Interaction):
     await inter.response.defer(ephemeral=True)
     made = await build_server(inter.guild)
+    made += await post_info(inter.guild)
     await inter.followup.send(
         "Created: " + ", ".join(made) if made else "Everything already exists, nothing to do.",
         ephemeral=True)
