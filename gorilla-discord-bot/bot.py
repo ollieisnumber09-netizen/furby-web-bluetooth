@@ -614,12 +614,12 @@ async def build_server(g: discord.Guild, clean_defaults: bool = False) -> list[s
     return made
 
 
-async def already_posted(ch) -> bool:
+async def already_posted(ch, marker: str | None = None) -> bool:
     try:
         if isinstance(ch, discord.ForumChannel):
             return any(t.owner_id == bot.user.id for t in ch.threads)
-        async for m in ch.history(limit=30):
-            if m.author.id == bot.user.id:
+        async for m in ch.history(limit=50):
+            if m.author.id == bot.user.id and (marker is None or marker in (m.content or "")):
                 return True
     except discord.HTTPException:
         return True
@@ -634,7 +634,7 @@ async def post_info(g: discord.Guild) -> list[str]:
 
     async def send(name, **kw):
         c = ch(name)
-        if c is None or await already_posted(c):
+        if c is None or await already_posted(c, kw.pop("marker", None)):
             return
         if isinstance(c, discord.ForumChannel):
             title = kw.pop("title")
@@ -667,7 +667,7 @@ async def post_info(g: discord.Guild) -> list[str]:
     await send("player-reports", title="📌 How to report a player (template)", content=IP.REPORT_TEMPLATE)
     await send("suggestions", content=IP.SUGGESTIONS)
     await send("looking-for-group", content=IP.LFG)
-    await send("staff-chat", content=IP.STAFF_GUIDE)
+    await send("staff-chat", content=IP.STAFF_GUIDE, marker="Staff quick guide")
     return done
 
 
