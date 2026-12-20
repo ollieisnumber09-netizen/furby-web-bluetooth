@@ -73,7 +73,9 @@ for o in parts: o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.p
 
 # --- scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48; sc.cycles.use_denoising = True
-sc.render.resolution_x = sc.render.resolution_y = 1024
+import os
+BANNER = os.environ.get('BANNER')
+sc.render.resolution_x, sc.render.resolution_y = (1360, 480) if BANNER else (1024, 1024)
 sc.view_settings.view_transform = 'Standard'
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (0.55, 0.62, 0.75, 1); bg.inputs['Strength'].default_value = 0.35
@@ -93,9 +95,11 @@ light('rim', (0.8, 1.0, 1.4), 90, 0.8)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 tgt = Vector((0.02, -0.05, zc - 0.12))
 ang = math.radians(float(sys.argv[-2])) if len(sys.argv) > 2 and sys.argv[-2].lstrip('-').isdigit() else math.radians(20)
-dist = 0.95
+dist = 2.0 if os.environ.get('BANNER') else 0.95
 cam.location = tgt + Vector((dist * math.sin(ang), -dist * math.cos(ang), 0.12))
 cam.data.lens = 50
+if BANNER:
+    cam.data.lens = 50; cam.data.shift_x = -0.2; cam.data.shift_y = 0.06
 cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.filepath = OUT
 bpy.ops.render.render(write_still=True)

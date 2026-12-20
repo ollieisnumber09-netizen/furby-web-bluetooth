@@ -2,3 +2,4 @@ config.json
 tickets.db
 .venv/
 .avatar-applied
+.banner-applied

@@ -268,19 +268,21 @@ async def on_ready():
 
 
 async def apply_avatar():
-    """Set the bot's profile picture from bot-avatar.png once (and again if the file changes)."""
-    pic, mark = HERE / "bot-avatar.png", HERE / ".avatar-applied"
-    if not pic.exists():
-        return
-    stamp = str(pic.stat().st_mtime_ns)
-    if mark.exists() and mark.read_text() == stamp:
-        return
-    try:
-        await bot.user.edit(avatar=pic.read_bytes())
-        mark.write_text(stamp)
-        print("Profile picture set from bot-avatar.png")
-    except discord.HTTPException as e:
-        print(f"Couldn't set profile picture yet: {e}")
+    """Set the bot's profile picture and banner from bot-avatar.png / bot-banner.png
+    once, and again whenever a file changes."""
+    for pic, mark, field in ((HERE / "bot-avatar.png", HERE / ".avatar-applied", "avatar"),
+                             (HERE / "bot-banner.png", HERE / ".banner-applied", "banner")):
+        if not pic.exists():
+            continue
+        stamp = str(pic.stat().st_mtime_ns)
+        if mark.exists() and mark.read_text() == stamp:
+            continue
+        try:
+            await bot.user.edit(**{field: pic.read_bytes()})
+            mark.write_text(stamp)
+            print(f"Set {field} from {pic.name}")
+        except discord.HTTPException as e:
+            print(f"Couldn't set {field} yet: {e}")
 
 
 def invite_url() -> str:
