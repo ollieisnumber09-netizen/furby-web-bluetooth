@@ -1,7 +1,7 @@
 -- FloatyRig: the "floaty" fighter look.
 --  * Removes the arms and legs and floats square hands and chunky feet next
 --    to the body, coloured like your avatar's hands and feet. R6 and R15.
---  * Removes your hats and hair and gives you rigged, low-poly spiky hair.
+--  * Removes your hats and hair and gives you rigged, big swoopy hair.
 -- Server calls FloatyRig.apply(character). The client animator
 -- (FloatyAnimator) drives every motor this creates.
 
@@ -12,7 +12,7 @@ local FloatyRig = {}
 FloatyRig.TAG = "FloatyFighter"
 
 -- change these to restyle
-FloatyRig.HAIR_COLOR = Color3.fromRGB(240, 150, 40)
+FloatyRig.HAIR_COLOR = Color3.fromRGB(250, 200, 70)
 FloatyRig.HAND_SIZE = Vector3.new(0.8, 0.8, 0.8)
 FloatyRig.FOOT_SIZE = Vector3.new(0.85, 0.75, 1.3)
 
@@ -92,37 +92,29 @@ function FloatyRig.groundOffset(humanoid: Humanoid, root: BasePart): number
 end
 
 -- Hair --------------------------------------------------------------------
--- Low-poly hair: a blocky cap plus chunky spikes. Each spike segment is two
--- wedges back to back (a triangular blade), joined by Motor6Ds so the
--- client animator can flop them around.
+-- Big smooth swoopy hair: a round cap plus chunky tufts made of overlapping
+-- rounded segments, joined by Motor6Ds so the client animator flops them.
 
 -- Each tuft: base position on the head (head space, -Z is the face),
--- rest direction (pitch, yaw, roll in degrees), segments, length, width, depth.
+-- rest direction (pitch, yaw, roll in degrees), segments, segment length,
+-- thickness, and how much each later segment curls (pitch, roll in degrees).
 local TUFTS = {
-	-- three big spikes swept up and back
-	{ pos = Vector3.new(-0.3, 0.6, 0), rot = Vector3.new(35, 0, 28), segs = 3, len = 0.6, w = 0.45, d = 0.5 },
-	{ pos = Vector3.new(0, 0.66, 0.1), rot = Vector3.new(28, 0, 0), segs = 3, len = 0.75, w = 0.5, d = 0.55 },
-	{ pos = Vector3.new(0.3, 0.6, 0), rot = Vector3.new(35, 0, -28), segs = 3, len = 0.6, w = 0.45, d = 0.5 },
-	-- short fringe spikes over the forehead
-	{ pos = Vector3.new(-0.35, 0.6, -0.5), rot = Vector3.new(-130, 0, 15), segs = 1, len = 0.32, w = 0.35, d = 0.3 },
-	{ pos = Vector3.new(0, 0.62, -0.52), rot = Vector3.new(-135, 0, 0), segs = 1, len = 0.36, w = 0.38, d = 0.32 },
-	{ pos = Vector3.new(0.35, 0.6, -0.5), rot = Vector3.new(-130, 0, -15), segs = 1, len = 0.32, w = 0.35, d = 0.3 },
-	-- spikes down the back
-	{ pos = Vector3.new(-0.3, 0.35, 0.55), rot = Vector3.new(140, 0, 15), segs = 2, len = 0.45, w = 0.4, d = 0.36 },
-	{ pos = Vector3.new(0.3, 0.35, 0.55), rot = Vector3.new(140, 0, -15), segs = 2, len = 0.45, w = 0.4, d = 0.36 },
-	-- side spikes
-	{ pos = Vector3.new(-0.62, 0.35, 0), rot = Vector3.new(0, 0, 115), segs = 2, len = 0.38, w = 0.32, d = 0.38 },
-	{ pos = Vector3.new(0.62, 0.35, 0), rot = Vector3.new(0, 0, -115), segs = 2, len = 0.38, w = 0.32, d = 0.38 },
+	-- big front swoop: rises up, then curls forward over the forehead
+	{ pos = Vector3.new(0.05, 0.62, 0), rot = Vector3.new(20, 0, -6), segs = 6, len = 0.36, thick = 0.62, curl = Vector2.new(-26, 0) },
+	-- two smaller swoops beside it
+	{ pos = Vector3.new(-0.28, 0.58, 0.12), rot = Vector3.new(28, 0, 18), segs = 4, len = 0.32, thick = 0.5, curl = Vector2.new(-26, 4) },
+	{ pos = Vector3.new(0.32, 0.56, 0.18), rot = Vector3.new(32, 0, -22), segs = 3, len = 0.3, thick = 0.44, curl = Vector2.new(-22, -4) },
+	-- soft tufts at the back
+	{ pos = Vector3.new(-0.22, 0.25, 0.55), rot = Vector3.new(130, 0, 12), segs = 2, len = 0.3, thick = 0.42, curl = Vector2.new(18, 0) },
+	{ pos = Vector3.new(0.24, 0.25, 0.55), rot = Vector3.new(130, 0, -12), segs = 2, len = 0.3, thick = 0.42, curl = Vector2.new(18, 0) },
 }
 
--- a triangular blade along +Y, ridge on top: two wedges with flat backs touching
-local function blade(name: string, w: number, len: number, d: number): BasePart
-	local front = newPart(name, Vector3.new(w, len, d / 2), FloatyRig.HAIR_COLOR, true)
-	local back = newPart(name .. "B", Vector3.new(w, len, d / 2), FloatyRig.HAIR_COLOR, true)
-	back.Parent = front
-	-- a wedge's flat face is its +Z side; mirror the second wedge onto it
-	fix(front, back, CFrame.new(0, 0, d / 2) * CFrame.Angles(0, math.pi, 0))
-	return front
+local function blob(name: string, size: Vector3): BasePart
+	local p = newPart(name, size, FloatyRig.HAIR_COLOR)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
 end
 
 local function buildHair(character: Model, head: BasePart)
@@ -138,47 +130,38 @@ local function buildHair(character: Model, head: BasePart)
 	local hair = Instance.new("Model")
 	hair.Name = "FloatyHair"
 
-	-- blocky cap with sloped front and back
-	local cap = newPart("Cap", Vector3.new(1.3, 0.42, 1.0) * s, FloatyRig.HAIR_COLOR)
+	local cap = blob("Cap", Vector3.new(1.32, 0.62, 1.32) * s)
 	cap.Parent = hair
 	local capJoint = Instance.new("Motor6D")
 	capJoint.Name = "HairCap"
 	capJoint.Part0 = head
 	capJoint.Part1 = cap
-	capJoint.C0 = CFrame.new(0, 0.5 * s, 0.05 * s)
+	capJoint.C0 = CFrame.new(0, 0.42 * s, 0.08 * s)
 	capJoint.Parent = cap
-	local frontSlope = newPart("CapFront", Vector3.new(1.3, 0.42, 0.3) * s, FloatyRig.HAIR_COLOR, true)
-	frontSlope.Parent = cap
-	fix(cap, frontSlope, CFrame.new(0, 0, -0.65 * s))
-	local backSlope = newPart("CapBack", Vector3.new(1.3, 0.8, 0.35) * s, FloatyRig.HAIR_COLOR, true)
-	backSlope.Parent = cap
-	fix(cap, backSlope, CFrame.new(0, -0.19 * s, 0.67 * s) * CFrame.Angles(0, math.pi, 0))
 
 	for t, tuft in TUFTS do
 		local prev: BasePart = head
 		local prevLen = 0
 		for i = 1, tuft.segs do
-			local k = 1 - (i - 1) * 0.28
-			local len = tuft.len * s * (1 - 0.12 * (i - 1))
-			local depth = tuft.d * k * s
-			local seg = blade(("Tuft%d_%d"):format(t, i), tuft.w * k * s, len, depth)
+			local k = 1 - (i - 1) * 0.18
+			local len = tuft.len * s * (1 - 0.1 * (i - 1))
+			local thick = tuft.thick * k * s
+			local seg = blob(("Tuft%d_%d"):format(t, i), Vector3.new(thick, len * 1.5, thick * 0.75))
 			seg.Parent = hair
 			local rest: CFrame
 			if i == 1 then
 				rest = CFrame.new(tuft.pos * s)
 					* CFrame.Angles(math.rad(tuft.rot.X), math.rad(tuft.rot.Y), math.rad(tuft.rot.Z))
 			else
-				-- continue from near the tip of the previous segment, curling a bit more
-				rest = CFrame.new(0, prevLen * 0.4, 0)
-					* CFrame.Angles(math.rad(tuft.rot.X) * 0.3, 0, math.rad(tuft.rot.Z) * 0.3)
+				-- overlap the previous segment heavily so the tuft looks smooth
+				rest = CFrame.new(0, prevLen * 0.22, 0) * CFrame.Angles(math.rad(tuft.curl.X), 0, math.rad(tuft.curl.Y))
 			end
 			local m = Instance.new("Motor6D")
 			m.Name = "HairJoint"
 			m.Part0 = prev
 			m.Part1 = seg
 			m.C0 = rest
-			-- pivot at the bottom of the blade, on the seam between the two wedges
-			m.C1 = CFrame.new(0, -len / 2, depth / 4)
+			m.C1 = CFrame.new(0, -len * 0.45, 0)
 			m:SetAttribute("RestC0", rest)
 			m:SetAttribute("Tuft", t)
 			m:SetAttribute("Depth", i)

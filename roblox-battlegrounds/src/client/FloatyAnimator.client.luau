@@ -349,10 +349,10 @@ local function updateHair(rig: any, dt: number, bounce: number)
 
 	for _, j in rig.hair do
 		local d = j.depth
-		local flex = 0.35 + 0.3 * d
+		local flex = 0.3 + 0.12 * d
 		-- moving forward (-Z) pushes hair back (+pitch tips toward +Z)
-		local tx = math.clamp((-vel.Z * 0.018 - accel.Z * 0.004 - accel.Y * 0.003 + bounce * 0.12) * flex, -1.1, 1.1)
-		local tz = math.clamp((vel.X * 0.015 + accel.X * 0.004) * flex, -0.9, 0.9)
+		local tx = math.clamp((-vel.Z * 0.018 - accel.Z * 0.004 - accel.Y * 0.004 + bounce * 0.25) * flex, -0.6, 0.6)
+		local tz = math.clamp((vel.X * 0.015 + accel.X * 0.004) * flex, -0.5, 0.5)
 		-- gentle idle sway
 		tx += math.sin(rig.time * 1.7 + j.tuft) * 0.04 * d
 		tz += math.sin(rig.time * 1.3 + j.tuft * 2) * 0.04 * d
@@ -362,7 +362,7 @@ local function updateHair(rig: any, dt: number, bounce: number)
 		j.ax += j.vx * dt
 		j.az += j.vz * dt
 		if j.motor.Parent then
-			j.motor.Transform = CFrame.Angles(j.ax, 0, j.az)
+			j.motor.C0 = j.rest * CFrame.Angles(j.ax, 0, j.az)
 		end
 	end
 end
@@ -445,9 +445,8 @@ local function step(dt: number)
 		for name, target in targets do
 			local c = rig.cur[name]:Lerp(target, a)
 			rig.cur[name] = c
-			-- write through Transform (C0 can be locked on avatar joints)
-			local motor = (rig :: any)[name] :: Motor6D
-			motor.Transform = motor.C0:Inverse() * c
+			-- these are our own motors, so C0 is writable and never reset
+			;(rig :: any)[name].C0 = c
 		end
 
 		-- body: bob, lean forward when running, sway, lean into turns
@@ -512,7 +511,9 @@ for _, inst in CollectionService:GetTagged(FloatyRig.TAG) do
 	end
 end
 
-RunService.RenderStepped:Connect(function(dt)
+-- PreSimulation runs after Roblox's Animator has written joint Transforms,
+-- so what we set here is what gets shown (RenderStepped gets overwritten).
+RunService.PreSimulation:Connect(function(dt)
 	-- never let one bad frame spam errors every frame
 	local ok, err = pcall(step, dt)
 	if not ok then
