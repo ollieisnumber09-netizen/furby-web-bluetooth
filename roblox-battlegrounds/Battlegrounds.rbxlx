@@ -1,0 +1,1143 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2.5</float>
+      <float name="ClockTime">14.5</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.5</R>
+        <G>0.5</G>
+        <B>0.55</B>
+      </Color3>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">FloatyRig</string>
+          <string name="Source"><![CDATA[-- FloatyRig: the "floaty" fighter look.
+--  * Removes the upper/lower arms and legs and floats your avatar's own
+--    hands and feet next to the body (R15). R6 avatars get small cut-down
+--    hand and foot blocks in their arm/leg colours.
+--  * Removes your hats and hair and gives you rigged, floppy cartoon hair.
+-- Server calls FloatyRig.apply(character). The client animator
+-- (FloatyAnimator) drives every motor this creates.
+
+local CollectionService = game:GetService("CollectionService")
+
+local FloatyRig = {}
+
+FloatyRig.TAG = "FloatyFighter"
+
+-- change this to recolour the hair
+FloatyRig.HAIR_COLOR = Color3.fromRGB(240, 150, 40)
+
+local HIDE = {
+	-- R6
+	["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
+	-- R15 (hands and feet stay visible, they float)
+	LeftUpperArm = true, LeftLowerArm = true, RightUpperArm = true, RightLowerArm = true,
+	LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, RightLowerLeg = true,
+}
+
+-- R15 joints that would pin the hands/feet to the (hidden) arms and legs
+local PIN_JOINTS = { LeftWrist = true, RightWrist = true, LeftAnkle = true, RightAnkle = true }
+
+-- motor name -> R15 part name
+local FLOAT_PARTS = {
+	FloatyHandL = "LeftHand",
+	FloatyHandR = "RightHand",
+	FloatyFootL = "LeftFoot",
+	FloatyFootR = "RightFoot",
+}
+
+local function hidePart(part: BasePart)
+	part.Transparency = 1
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	for _, d in part:GetDescendants() do
+		if d:IsA("Decal") or d:IsA("Texture") then
+			d.Transparency = 1
+		end
+	end
+end
+
+local function isHatOrHair(acc: Accessory): boolean
+	local ok, kind = pcall(function()
+		return acc.AccessoryType
+	end)
+	if ok and (kind == Enum.AccessoryType.Hat or kind == Enum.AccessoryType.Hair) then
+		return true
+	end
+	local handle = acc:FindFirstChild("Handle")
+	if handle then
+		return handle:FindFirstChild("HatAttachment") ~= nil or handle:FindFirstChild("HairAttachment") ~= nil
+	end
+	return false
+end
+
+local function newPart(name: string, size: Vector3, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	return p
+end
+
+function FloatyRig.groundOffset(humanoid: Humanoid, root: BasePart): number
+	if humanoid.RigType == Enum.HumanoidRigType.R6 then
+		return -(root.Size.Y / 2 + 2)
+	end
+	return -(root.Size.Y / 2 + humanoid.HipHeight)
+end
+
+-- Hair --------------------------------------------------------------------
+
+-- Each tuft: base position on the head (head space, -Z is the face),
+-- rest direction (pitch, yaw, roll in degrees), segment count, length, thickness.
+local TUFTS = {
+	-- two big floppy tufts on top
+	{ pos = Vector3.new(-0.18, 0.55, 0.05), rot = Vector3.new(-25, 0, 18), segs = 4, len = 0.55, thick = 0.42 },
+	{ pos = Vector3.new(0.2, 0.55, 0.12), rot = Vector3.new(-35, 0, -14), segs = 4, len = 0.6, thick = 0.44 },
+	-- fringe spikes over the forehead
+	{ pos = Vector3.new(-0.32, 0.45, -0.38), rot = Vector3.new(-70, 0, 25), segs = 2, len = 0.38, thick = 0.3 },
+	{ pos = Vector3.new(0, 0.5, -0.42), rot = Vector3.new(-78, 0, 0), segs = 2, len = 0.42, thick = 0.32 },
+	{ pos = Vector3.new(0.32, 0.45, -0.38), rot = Vector3.new(-70, 0, -25), segs = 2, len = 0.38, thick = 0.3 },
+	-- spikes out the back
+	{ pos = Vector3.new(-0.28, 0.35, 0.42), rot = Vector3.new(70, 0, 20), segs = 2, len = 0.4, thick = 0.3 },
+	{ pos = Vector3.new(0.28, 0.35, 0.42), rot = Vector3.new(70, 0, -20), segs = 2, len = 0.4, thick = 0.3 },
+	{ pos = Vector3.new(0, 0.2, 0.5), rot = Vector3.new(95, 0, 0), segs = 2, len = 0.35, thick = 0.28 },
+}
+
+local function ellipsoid(name: string, size: Vector3): Part
+	local p = newPart(name, size, FloatyRig.HAIR_COLOR)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
+local function buildHair(character: Model, head: BasePart)
+	local old = character:FindFirstChild("FloatyHair")
+	if old then
+		old:Destroy()
+	end
+	local s = head.Size.Y / 1.2 -- 1.2 = default R15 head height
+	if head.Size.X > head.Size.Y * 1.5 then
+		s = 1 -- R6 head (2x1x1)
+	end
+
+	local hair = Instance.new("Model")
+	hair.Name = "FloatyHair"
+
+	local cap = ellipsoid("Cap", Vector3.new(1.22, 0.6, 1.25) * s)
+	cap.Parent = hair
+	local capWeld = Instance.new("Motor6D")
+	capWeld.Name = "HairCap"
+	capWeld.Part0 = head
+	capWeld.Part1 = cap
+	capWeld.C0 = CFrame.new(0, 0.42 * s, 0.05 * s)
+	capWeld.Parent = cap
+
+	for t, tuft in TUFTS do
+		local prev: BasePart = head
+		local prevLen = 0
+		for i = 1, tuft.segs do
+			local k = 1 - (i - 1) / (tuft.segs + 0.5)
+			local len = tuft.len * s * (1 - 0.1 * (i - 1))
+			local seg = ellipsoid(("Tuft%d_%d"):format(t, i), Vector3.new(tuft.thick * k, len * 1.25, tuft.thick * k) * s)
+			seg.Parent = hair
+			local rest: CFrame
+			if i == 1 then
+				rest = CFrame.new(tuft.pos * s)
+					* CFrame.Angles(math.rad(tuft.rot.X), math.rad(tuft.rot.Y), math.rad(tuft.rot.Z))
+			else
+				-- continue from the tip of the previous segment, curling a little more
+				rest = CFrame.new(0, prevLen / 2, 0) * CFrame.Angles(math.rad(tuft.rot.X) * 0.25, 0, math.rad(tuft.rot.Z) * 0.25)
+			end
+			local m = Instance.new("Motor6D")
+			m.Name = "HairJoint"
+			m.Part0 = prev
+			m.Part1 = seg
+			m.C0 = rest
+			m.C1 = CFrame.new(0, -len / 2, 0)
+			m:SetAttribute("RestC0", rest)
+			m:SetAttribute("Tuft", t)
+			m:SetAttribute("Depth", i)
+			m.Parent = seg
+			prev = seg
+			prevLen = len
+		end
+	end
+
+	hair.Parent = character
+end
+
+-- Limbs -------------------------------------------------------------------
+
+local function r6Piece(name: string, isFoot: boolean, color: Color3, scale: number): Part
+	if isFoot then
+		return newPart(name, Vector3.new(0.85, 0.55, 1.15) * scale, color)
+	end
+	return newPart(name, Vector3.new(0.8, 0.8, 0.8) * scale, color)
+end
+
+local function getMotor(root: BasePart, name: string, c0: CFrame): Motor6D
+	local m = root:FindFirstChild(name) :: Motor6D?
+	if not m then
+		m = Instance.new("Motor6D")
+		m.Name = name
+		m.C0 = c0
+		m.Parent = root
+	end
+	return m :: Motor6D
+end
+
+-- (Re)binds everything. Safe to call many times: avatar appearance loads
+-- after spawn and swaps body parts, hats and sometimes the head.
+local function bind(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root then
+		return
+	end
+	local scale = root.Size.Y / 2
+	local ground = FloatyRig.groundOffset(humanoid, root)
+	local isR6 = humanoid.RigType == Enum.HumanoidRigType.R6
+
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") and HIDE[d.Name] then
+			hidePart(d)
+		elseif d:IsA("Motor6D") and PIN_JOINTS[d.Name] then
+			d:Destroy()
+		elseif d:IsA("Accessory") and isHatOrHair(d) then
+			d:Destroy()
+		end
+	end
+
+	local defaults = {
+		FloatyHandL = CFrame.new(-1.6 * scale, 0.2 * scale, 0),
+		FloatyHandR = CFrame.new(1.6 * scale, 0.2 * scale, 0),
+		FloatyFootL = CFrame.new(-0.55 * scale, ground + 0.3 * scale, 0),
+		FloatyFootR = CFrame.new(0.55 * scale, ground + 0.3 * scale, 0),
+	}
+
+	for motorName, partName in FLOAT_PARTS do
+		local part: BasePart? = nil
+		if isR6 then
+			part = character:FindFirstChild(motorName .. "Part") :: BasePart?
+			if not part then
+				local limb = character:FindFirstChild(
+					if motorName == "FloatyHandL" then "Left Arm"
+					elseif motorName == "FloatyHandR" then "Right Arm"
+					elseif motorName == "FloatyFootL" then "Left Leg"
+					else "Right Leg"
+				) :: BasePart?
+				local color = if limb then limb.Color else Color3.fromRGB(240, 200, 160)
+				local p = r6Piece(motorName .. "Part", partName:find("Foot") ~= nil, color, scale)
+				p.CFrame = root.CFrame * defaults[motorName]
+				p.Parent = character
+				part = p
+			end
+		else
+			part = character:FindFirstChild(partName) :: BasePart?
+		end
+		if part then
+			part.CanCollide = false
+			part.Massless = true
+			local m = getMotor(root, motorName, defaults[motorName])
+			if m.Part0 ~= root then
+				m.Part0 = root
+			end
+			if m.Part1 ~= part then
+				m.Part1 = part
+			end
+		end
+	end
+
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if head then
+		local hair = character:FindFirstChild("FloatyHair")
+		local cap = hair and hair:FindFirstChild("Cap")
+		local capJoint = cap and cap:FindFirstChild("HairCap") :: Motor6D?
+		if not capJoint or capJoint.Part0 ~= head then
+			buildHair(character, head)
+		end
+	end
+end
+
+function FloatyRig.apply(character: Model)
+	if CollectionService:HasTag(character, FloatyRig.TAG) then
+		return
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not humanoid or not root then
+		return
+	end
+
+	bind(character)
+
+	local queued = false
+	local function rebindSoon()
+		if queued then
+			return
+		end
+		queued = true
+		task.defer(function()
+			queued = false
+			if character.Parent then
+				bind(character)
+			end
+		end)
+	end
+	character.DescendantAdded:Connect(function(d)
+		if (d:IsA("BasePart") and (HIDE[d.Name] or d.Name == "Head" or d.Name:find("Hand") or d.Name:find("Foot")))
+			or (d:IsA("Motor6D") and PIN_JOINTS[d.Name])
+			or d:IsA("Accessory")
+		then
+			rebindSoon()
+		end
+	end)
+	-- belt and braces for slow avatar loads
+	task.delay(1, rebindSoon)
+	task.delay(3, rebindSoon)
+
+	character:SetAttribute("Fighter", "Floaty")
+	CollectionService:AddTag(character, FloatyRig.TAG)
+end
+
+return FloatyRig
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="4">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="5">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="Script" referent="6">
+        <Properties>
+          <string name="Name">Characters</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Gives every player the floaty (no arms, no legs) rig when they spawn.
+-- Later this is where character select will decide which fighter you get.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local FloatyRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("FloatyRig"))
+
+local function onCharacter(character: Model)
+	FloatyRig.apply(character)
+end
+
+local function onPlayer(player: Player)
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, p in Players:GetPlayers() do
+	onPlayer(p)
+end
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="7">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CharacterJumpPower">50</float>
+      <float name="CharacterWalkSpeed">16</float>
+      <bool name="EnableMouseLockOption">false</bool>
+    </Properties>
+    <Item class="StarterCharacterScripts" referent="8">
+      <Properties>
+        <string name="Name">StarterCharacterScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="9">
+        <Properties>
+          <string name="Name">Animate</string>
+          <string name="Source"><![CDATA[-- Replaces Roblox's default Animate script for this fighter.
+-- The floaty walk / run animation itself lives in
+-- StarterPlayerScripts > FloatyAnimator (so every player sees it).
+-- This script handles the local player's sprint: hold Shift (or tap the
+-- Run button on mobile) to run.
+
+local ContextActionService = game:GetService("ContextActionService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local character = script.Parent
+local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+
+local WALK_SPEED = 16
+local RUN_SPEED = 30
+local BASE_FOV = 70
+local RUN_FOV = 80
+
+local wantRun = false
+local mobileToggle = false
+
+local function onRun(_, inputState: Enum.UserInputState, input: InputObject)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		if inputState == Enum.UserInputState.Begin then
+			mobileToggle = not mobileToggle
+			wantRun = mobileToggle
+		end
+	else
+		wantRun = inputState == Enum.UserInputState.Begin
+	end
+	return Enum.ContextActionResult.Pass
+end
+
+ContextActionService:BindAction("FloatyRun", onRun, true, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+ContextActionService:SetTitle("FloatyRun", "Run")
+ContextActionService:SetPosition("FloatyRun", UDim2.new(1, -170, 1, -110))
+
+local conn = RunService.RenderStepped:Connect(function(dt)
+	local moving = humanoid.MoveDirection.Magnitude > 0.1
+	local target = if wantRun and moving then RUN_SPEED else WALK_SPEED
+	-- ease into and out of the run instead of snapping
+	local rate = if target > humanoid.WalkSpeed then 6 else 10
+	humanoid.WalkSpeed += (target - humanoid.WalkSpeed) * (1 - math.exp(-rate * dt))
+
+	local cam = Workspace.CurrentCamera
+	if cam then
+		local runAmount = math.clamp((humanoid.WalkSpeed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1)
+		local fov = BASE_FOV + (RUN_FOV - BASE_FOV) * runAmount
+		cam.FieldOfView += (fov - cam.FieldOfView) * (1 - math.exp(-8 * dt))
+	end
+end)
+
+humanoid.Died:Connect(function()
+	conn:Disconnect()
+	ContextActionService:UnbindAction("FloatyRun")
+	local cam = Workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = BASE_FOV
+	end
+end)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="StarterPlayerScripts" referent="10">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="11">
+        <Properties>
+          <string name="Name">FloatyAnimator</string>
+          <string name="Source"><![CDATA[-- FloatyAnimator: procedural walk / run / jump animation for floaty
+-- fighters (floating gloves and shoes, no arms or legs).
+-- Runs on every client and animates every floaty character it can see,
+-- so no animation uploads are needed and everyone sees the same thing.
+
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local Workspace = game:GetService("Workspace")
+
+local FloatyRig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("FloatyRig"))
+
+local WALK_SPEED = 16
+local RUN_SPEED = 30
+local TAU = math.pi * 2
+local EFFECT_RANGE = 150
+
+type HairJoint = {
+	motor: Motor6D,
+	rest: CFrame,
+	depth: number,
+	tuft: number,
+	ax: number, -- pitch angle
+	az: number, -- roll angle
+	vx: number,
+	vz: number,
+}
+
+type Rig = {
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	rootJoint: Motor6D?,
+	rootBase: CFrame,
+	handL: Motor6D,
+	handR: Motor6D,
+	footL: Motor6D,
+	footR: Motor6D,
+	trails: { [string]: Trail },
+	hair: { HairJoint },
+	hairScan: number,
+	headVel: Vector3,
+	headPos: Vector3?,
+	headAccel: Vector3,
+	-- smoothed state
+	phase: number,
+	speed: number,
+	air: number,
+	land: number,
+	wasAir: boolean,
+	lastCosL: number,
+	lastCosR: number,
+	time: number,
+	cur: { [string]: CFrame },
+}
+
+local rigs: { [Model]: Rig } = {}
+
+local function damp(rate: number, dt: number): number
+	return 1 - math.exp(-rate * dt)
+end
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+local function clamp01(x: number): number
+	return math.clamp(x, 0, 1)
+end
+
+local function makeTrail(hand: BasePart): Trail
+	local half = math.max(hand.Size.Y, 0.4) * 0.5
+	local a0 = Instance.new("Attachment")
+	a0.Name = "FloatyTrailTop"
+	a0.Position = Vector3.new(0, half, 0)
+	a0.Parent = hand
+	local a1 = Instance.new("Attachment")
+	a1.Name = "FloatyTrailBottom"
+	a1.Position = Vector3.new(0, -half, 0)
+	a1.Parent = hand
+	local t = Instance.new("Trail")
+	t.Attachment0 = a0
+	t.Attachment1 = a1
+	t.Lifetime = 0.18
+	t.MinLength = 0.05
+	t.FaceCamera = true
+	t.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+	t.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	t.WidthScale = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(1, 0.2),
+	})
+	t.LightEmission = 0.3
+	t.Enabled = false
+	t.Parent = hand
+	return t
+end
+
+-- keeps a trail on whatever part the motor currently floats
+local function trailFor(rig: any, key: string, motor: Motor6D): Trail?
+	local part = motor.Part1
+	if not part then
+		return nil
+	end
+	local t = rig.trails[key]
+	if t and t.Parent == part then
+		return t
+	end
+	if t then
+		t:Destroy()
+	end
+	t = makeTrail(part)
+	rig.trails[key] = t
+	return t
+end
+
+local function dustPuff(position: Vector3, size: number)
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.Color = Color3.fromRGB(215, 205, 190)
+	p.Transparency = 0.35
+	p.Size = Vector3.one * 0.4 * size
+	p.CFrame = CFrame.new(position)
+	p.Parent = Workspace.CurrentCamera
+	local start = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local k = (os.clock() - start) / 0.35
+		if k >= 1 or not p.Parent then
+			conn:Disconnect()
+			p:Destroy()
+			return
+		end
+		local e = 1 - (1 - k) ^ 3
+		p.Size = Vector3.one * lerp(0.4, 1.6, e) * size
+		p.Transparency = lerp(0.35, 1, k)
+		p.CFrame = CFrame.new(position + Vector3.new(0, 0.4 * e * size, 0))
+	end)
+	Debris:AddItem(p, 1)
+end
+
+local function setup(character: Model)
+	if rigs[character] then
+		return
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not humanoid or not root then
+		return
+	end
+	local handL = root:WaitForChild("FloatyHandL", 10) :: Motor6D?
+	local handR = root:WaitForChild("FloatyHandR", 10) :: Motor6D?
+	local footL = root:WaitForChild("FloatyFootL", 10) :: Motor6D?
+	local footR = root:WaitForChild("FloatyFootR", 10) :: Motor6D?
+	if not (handL and handR and footL and footR) then
+		return
+	end
+
+	local rootJoint: Motor6D? = nil
+	if humanoid.RigType == Enum.HumanoidRigType.R6 then
+		rootJoint = root:FindFirstChild("RootJoint") :: Motor6D?
+	else
+		local lower = character:WaitForChild("LowerTorso", 5)
+		rootJoint = lower and lower:FindFirstChild("Root") :: Motor6D?
+	end
+
+
+	rigs[character] = {
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		rootJoint = rootJoint,
+		rootBase = rootJoint and rootJoint.C0 or CFrame.identity,
+		handL = handL,
+		handR = handR,
+		footL = footL,
+		footR = footR,
+		trails = {},
+		hair = {},
+		hairScan = 0,
+		headVel = Vector3.zero,
+		headPos = nil,
+		headAccel = Vector3.zero,
+		phase = 0,
+		speed = 0,
+		air = 0,
+		land = 0,
+		wasAir = false,
+		lastCosL = 1,
+		lastCosR = -1,
+		time = math.random() * 10,
+		cur = {
+			handL = handL.C0,
+			handR = handR.C0,
+			footL = footL.C0,
+			footR = footR.C0,
+			body = CFrame.identity,
+		},
+	}
+end
+
+local function teardown(character: Model)
+	local rig = rigs[character]
+	if rig then
+		for _, t in rig.trails do
+			t:Destroy()
+		end
+		rigs[character] = nil
+	end
+end
+
+-- Gait notes (from the reference run cycle):
+--  * feet take huge strides; the back foot kicks up high, toe pointing down,
+--    the front foot reaches forward, toe up. Both feet are in the air at the
+--    wide poses when running, and pass close together under the body.
+--  * fists sit around chest height and swing wide front-to-back; at the
+--    passing pose they tuck in low and close to the body.
+--  * the body is highest at the wide poses and dips at the passing pose.
+
+local function footTarget(
+	side: number, -- -1 left, 1 right
+	phase: number,
+	walk: number,
+	run: number,
+	air: number,
+	land: number,
+	dir: Vector3,
+	ground: number,
+	footHalf: number,
+	scale: number
+): CFrame
+	local s = math.sin(phase) -- +1 = this foot fully forward, -1 = fully back
+	local c = math.cos(phase) -- > 0 while this foot swings forward
+	local amp = lerp(1.1, 2.0, run) * walk * scale
+	-- lift while swinging forward, plus a big back kick when running
+	local lift = math.max(0, c) * lerp(0.45, 0.8, run) * walk * scale
+		+ math.max(0, -s) ^ 1.5 * lerp(0.1, 1.1, run) * walk * scale
+		+ math.max(0, s) * 0.35 * run * scale
+	local step = dir * (s * amp)
+	local spread = lerp(0.5, 0.32, walk) + land * 0.25
+	local pos = Vector3.new(side * spread * scale, ground + footHalf + lift, 0) + step
+	-- toe up in front, toe down behind (strong when running)
+	local pitch = s * lerp(0.4, 1.0, run) * walk
+	local airPos = Vector3.new(side * 0.55 * scale, ground + footHalf + 0.9 * scale, side * 0.45 * scale)
+	pos = pos:Lerp(airPos, air)
+	pitch = lerp(pitch, side * 0.5, air)
+	pos += Vector3.new(0, -land * 0.1 * scale, 0)
+	return CFrame.new(pos) * CFrame.Angles(pitch, -side * 0.06, 0)
+end
+
+local function handTarget(
+	side: number,
+	phase: number, -- phase of the foot on the SAME side
+	walk: number,
+	run: number,
+	air: number,
+	land: number,
+	t: number,
+	dir: Vector3,
+	scale: number
+): CFrame
+	local s = math.sin(phase)
+	local wide = math.abs(s) -- 1 at the wide poses, 0 at the passing pose
+	local swingAmp = lerp(0.9, 1.6, run) * walk * scale
+	local idleBob = math.sin(t * 2.4 + side) * 0.12 * scale * (1 - walk)
+	local idleSway = math.sin(t * 1.2 + side * 0.7) * 0.06 * scale * (1 - walk)
+
+	-- idle: fists floating beside the chest
+	local x = side * 1.55 * scale
+	local y = 0.15 * scale + idleBob
+	-- moving: wide at the extremes, tucked in close and low when passing
+	x = lerp(x, side * lerp(0.95, 1.6, wide) * scale, walk)
+	y = lerp(y, (lerp(-0.45, 0.35, wide) + 0.2 * run) * scale, walk)
+	-- hands swing opposite to the foot on the same side
+	local pos = Vector3.new(x + idleSway, y, 0) + dir * (-s * swingAmp)
+
+	local airPos = Vector3.new(side * 1.9 * scale, 1.0 * scale, -0.2 * scale)
+	pos = pos:Lerp(airPos, air)
+	pos += Vector3.new(side * land * 0.35 * scale, -land * 0.35 * scale, 0)
+
+	local roll = side * 0.6 * air
+	local pitch = -s * 0.6 * walk
+	return CFrame.new(pos) * CFrame.Angles(pitch, 0, roll)
+end
+
+-- floppy hair: each tuft is a spring that lags behind the head's motion
+local function updateHair(rig: any, dt: number, bounce: number)
+	local character = rig.character
+	rig.hairScan -= dt
+	if rig.hairScan <= 0 then
+		rig.hairScan = 1
+		local hairModel = character:FindFirstChild("FloatyHair")
+		local list = {}
+		if hairModel then
+			for _, m in hairModel:GetDescendants() do
+				if m:IsA("Motor6D") and m.Name == "HairJoint" then
+					local rest = m:GetAttribute("RestC0")
+					if typeof(rest) == "CFrame" then
+						local existing
+						for _, j in rig.hair do
+							if j.motor == m then
+								existing = j
+								break
+							end
+						end
+						table.insert(list, existing or {
+							motor = m,
+							rest = rest,
+							depth = m:GetAttribute("Depth") or 1,
+							tuft = m:GetAttribute("Tuft") or 1,
+							ax = 0, az = 0, vx = 0, vz = 0,
+						})
+					end
+				end
+			end
+		end
+		rig.hair = list
+	end
+	if #rig.hair == 0 then
+		return
+	end
+
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local pos = head.Position
+	if rig.headPos and dt > 0 then
+		local v = (pos - rig.headPos) / dt
+		local a = (v - rig.headVel) / dt
+		rig.headVel = rig.headVel:Lerp(v, damp(25, dt))
+		rig.headAccel = rig.headAccel:Lerp(a, damp(12, dt))
+	end
+	rig.headPos = pos
+	-- acceleration and velocity in head space (hair trails behind motion)
+	local accel = head.CFrame:VectorToObjectSpace(rig.headAccel)
+	local vel = head.CFrame:VectorToObjectSpace(rig.headVel)
+
+	for _, j in rig.hair do
+		local d = j.depth
+		local flex = 0.35 + 0.3 * d
+		-- moving forward (-Z) pushes hair back (+pitch tips toward +Z)
+		local tx = math.clamp((-vel.Z * 0.018 - accel.Z * 0.004 - accel.Y * 0.003 + bounce * 0.12) * flex, -1.1, 1.1)
+		local tz = math.clamp((vel.X * 0.015 + accel.X * 0.004) * flex, -0.9, 0.9)
+		-- gentle idle sway
+		tx += math.sin(rig.time * 1.7 + j.tuft) * 0.04 * d
+		tz += math.sin(rig.time * 1.3 + j.tuft * 2) * 0.04 * d
+		local k, c = 120, 9
+		j.vx += ((tx - j.ax) * k - j.vx * c) * dt
+		j.vz += ((tz - j.az) * k - j.vz * c) * dt
+		j.ax += j.vx * dt
+		j.az += j.vz * dt
+		if j.motor.Parent then
+			j.motor.C0 = j.rest * CFrame.Angles(j.ax, 0, j.az)
+		end
+	end
+end
+
+local function step(dt: number)
+	dt = math.min(dt, 1 / 20)
+	local camPos = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position or Vector3.zero
+
+	for character, rig in rigs do
+		if not character.Parent or not rig.root.Parent or rig.humanoid.Health <= 0 then
+			if not character.Parent then
+				teardown(character)
+			end
+			continue
+		end
+
+		local root = rig.root
+		local hum = rig.humanoid
+		local scale = root.Size.Y / 2
+		local ground = FloatyRig.groundOffset(hum, root)
+		rig.time += dt
+
+		local vel = root.AssemblyLinearVelocity
+		local flat = Vector3.new(vel.X, 0, vel.Z)
+		local speed = flat.Magnitude
+		rig.speed = lerp(rig.speed, speed, damp(10, dt))
+
+		local state = hum:GetState()
+		local inAir = state == Enum.HumanoidStateType.Freefall
+			or state == Enum.HumanoidStateType.Jumping
+			or hum.FloorMaterial == Enum.Material.Air
+		rig.air = lerp(rig.air, inAir and 1 or 0, damp(inAir and 12 or 20, dt))
+
+		-- landing squash
+		if rig.wasAir and not inAir then
+			rig.land = math.clamp(-vel.Y / 60 + 0.4, 0.4, 1)
+			if (root.Position - camPos).Magnitude < EFFECT_RANGE then
+				dustPuff(root.Position + Vector3.new(-0.5, ground, 0), scale * 1.2)
+				dustPuff(root.Position + Vector3.new(0.5, ground, 0), scale * 1.2)
+			end
+		end
+		rig.wasAir = inAir
+		rig.land = lerp(rig.land, 0, damp(9, dt))
+
+		local walk = clamp01(rig.speed / WALK_SPEED) * (1 - rig.air)
+		local run = clamp01((rig.speed - (WALK_SPEED + 2)) / (RUN_SPEED - WALK_SPEED - 4)) * (1 - rig.air)
+
+		-- one full cycle = two steps
+		local stride = lerp(7.5, 12, run) * scale
+		rig.phase = (rig.phase + dt * TAU * (rig.speed / stride)) % TAU
+		if rig.speed < 0.5 then
+			-- settle feet back to neutral when standing
+			local target = math.floor(rig.phase / math.pi + 0.5) * math.pi
+			rig.phase = lerp(rig.phase, target, damp(6, dt)) % TAU
+		end
+
+		-- direction of travel in the character's local space
+		local localVel = root.CFrame:VectorToObjectSpace(flat)
+		local dir = if localVel.Magnitude > 1 then Vector3.new(localVel.X, 0, localVel.Z).Unit else Vector3.new(0, 0, -1)
+
+		local halfL = rig.footL.Part1 and rig.footL.Part1.Size.Y / 2 or 0.3 * scale
+		local halfR = rig.footR.Part1 and rig.footR.Part1.Size.Y / 2 or 0.3 * scale
+		local targets = {
+			footL = footTarget(-1, rig.phase, walk, run, rig.air, rig.land, dir, ground, halfL, scale),
+			footR = footTarget(1, rig.phase + math.pi, walk, run, rig.air, rig.land, dir, ground, halfR, scale),
+			handL = handTarget(-1, rig.phase, walk, run, rig.air, rig.land, rig.time, dir, scale),
+			handR = handTarget(1, rig.phase + math.pi, walk, run, rig.air, rig.land, rig.time, dir, scale),
+		}
+
+		local a = damp(22, dt)
+		for name, target in targets do
+			local c = rig.cur[name]:Lerp(target, a)
+			rig.cur[name] = c
+			;(rig :: any)[name].C0 = c
+		end
+
+		-- body: bob, lean forward when running, sway, lean into turns
+		if rig.rootJoint then
+			local bob = (-math.cos(rig.phase * 2) * lerp(0.08, 0.2, run) * walk - rig.land * 0.35 + math.sin(rig.time * 2) * 0.04 * (1 - walk)) * scale
+			local lean = -(0.06 * walk + 0.2 * run) + rig.air * 0.08
+			local turn = math.clamp(root.AssemblyAngularVelocity.Y * -0.025, -0.25, 0.25) * walk
+			local sway = math.sin(rig.phase) * 0.05 * walk
+			local twist = math.sin(rig.phase) * lerp(0.08, 0.15, run) * walk
+			local body = CFrame.new(0, bob, 0) * CFrame.Angles(lean, twist, sway + turn)
+			rig.cur.body = rig.cur.body:Lerp(body, damp(14, dt))
+			-- offset in the root part's space so it works for both R6 and R15
+			rig.rootJoint.C0 = rig.cur.body * rig.rootBase
+		end
+
+		-- effects only near the camera
+		local near = (root.Position - camPos).Magnitude < EFFECT_RANGE
+		for key, motor in { handL = rig.handL, handR = rig.handR } do
+			local t = trailFor(rig, key, motor)
+			if t then
+				t.Enabled = near and run > 0.6
+			end
+		end
+		if near then
+			updateHair(rig, dt, -math.cos(rig.phase * 2) * walk)
+		end
+		local cL = math.cos(rig.phase)
+		local cR = math.cos(rig.phase + math.pi)
+		if near and run > 0.4 then
+			if rig.lastCosL > 0 and cL <= 0 then
+				local p = rig.footL.Part1
+				if p then
+					dustPuff(p.Position - Vector3.new(0, p.Size.Y / 2, 0), scale * run)
+				end
+			end
+			if rig.lastCosR > 0 and cR <= 0 then
+				local p = rig.footR.Part1
+				if p then
+					dustPuff(p.Position - Vector3.new(0, p.Size.Y / 2, 0), scale * run)
+				end
+			end
+		end
+		rig.lastCosL = cL
+		rig.lastCosR = cR
+	end
+end
+
+CollectionService:GetInstanceAddedSignal(FloatyRig.TAG):Connect(function(inst)
+	if inst:IsA("Model") then
+		task.spawn(setup, inst)
+	end
+end)
+CollectionService:GetInstanceRemovedSignal(FloatyRig.TAG):Connect(function(inst)
+	if inst:IsA("Model") then
+		teardown(inst)
+	end
+end)
+for _, inst in CollectionService:GetTagged(FloatyRig.TAG) do
+	if inst:IsA("Model") then
+		task.spawn(setup, inst)
+	end
+end
+
+RunService.RenderStepped:Connect(step)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="12">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="Gravity">196.2</float>
+      <bool name="NeedsPivotMigration">false</bool>
+    </Properties>
+    <Item class="Model" referent="13">
+      <Properties>
+        <string name="Name">Arena</string>
+        <bool name="NeedsPivotMigration">false</bool>
+      </Properties>
+      <Item class="Part" referent="14">
+        <Properties>
+          <string name="Name">Floor</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">10393999</Color3uint8>
+          <token name="Material">816</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>0.5</Y>
+            <Z>0</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>120</X>
+            <Y>1</Y>
+            <Z>120</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="15">
+        <Properties>
+          <string name="Name">Ledge</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">11766873</Color3uint8>
+          <token name="Material">528</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>4</Y>
+            <Z>-63</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>12</X>
+            <Y>6</Y>
+            <Z>16</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="16">
+        <Properties>
+          <string name="Name">PillarA</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">9207923</Color3uint8>
+          <token name="Material">800</token>
+          <Vector3 name="Position">
+            <X>30</X>
+            <Y>10</Y>
+            <Z>30</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>18</Y>
+            <Z>6</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="17">
+        <Properties>
+          <string name="Name">PillarB</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">9207923</Color3uint8>
+          <token name="Material">800</token>
+          <Vector3 name="Position">
+            <X>-30</X>
+            <Y>10</Y>
+            <Z>30</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>18</Y>
+            <Z>6</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="18">
+        <Properties>
+          <string name="Name">PillarC</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">9207923</Color3uint8>
+          <token name="Material">800</token>
+          <Vector3 name="Position">
+            <X>30</X>
+            <Y>10</Y>
+            <Z>-30</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>18</Y>
+            <Z>6</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="19">
+        <Properties>
+          <string name="Name">PillarD</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">9207923</Color3uint8>
+          <token name="Material">800</token>
+          <Vector3 name="Position">
+            <X>-30</X>
+            <Y>10</Y>
+            <Z>-30</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>6</X>
+            <Y>18</Y>
+            <Z>6</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="WedgePart" referent="20">
+        <Properties>
+          <string name="Name">Ramp</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">11766873</Color3uint8>
+          <token name="Material">528</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>4</Y>
+            <Z>-45</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>12</X>
+            <Y>6</Y>
+            <Z>20</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Part" referent="21">
+      <Properties>
+        <string name="Name">Baseplate</string>
+        <bool name="Anchored">true</bool>
+        <token name="BottomSurface">0</token>
+        <Color3uint8 name="Color3uint8">7052882</Color3uint8>
+        <bool name="Locked">true</bool>
+        <token name="Material">1280</token>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>-2</Y>
+          <Z>0</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>400</X>
+          <Y>4</Y>
+          <Z>400</Z>
+        </Vector3>
+        <token name="TopSurface">0</token>
+      </Properties>
+    </Item>
+    <Item class="SpawnLocation" referent="22">
+      <Properties>
+        <string name="Name">SpawnLocation</string>
+        <bool name="Anchored">true</bool>
+        <Color3uint8 name="Color3uint8">5079270</Color3uint8>
+        <int name="Duration">0</int>
+        <token name="Material">272</token>
+        <Vector3 name="Position">
+          <X>0</X>
+          <Y>1.5</Y>
+          <Z>20</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8</X>
+          <Y>1</Y>
+          <Z>8</Z>
+        </Vector3>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

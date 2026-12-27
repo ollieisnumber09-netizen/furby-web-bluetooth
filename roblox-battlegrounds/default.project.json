@@ -1,0 +1,47 @@
+{
+  "name": "Battlegrounds",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": { "CharacterWalkSpeed": 16, "CharacterJumpPower": 50, "EnableMouseLockOption": false },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "FloatyAnimator": { "$path": "src/client/FloatyAnimator.client.luau" }
+      },
+      "StarterCharacterScripts": {
+        "$className": "StarterCharacterScripts",
+        "Animate": { "$path": "src/character/Animate.client.luau" }
+      }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 14.5, "Brightness": 2.5, "GlobalShadows": true, "OutdoorAmbient": [0.5, 0.5, 0.55] }
+    },
+    "Workspace": {
+      "$properties": { "Gravity": 196.2 },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Locked": true, "Size": [400, 4, 400], "Position": [0, -2, 0], "Color": [0.42, 0.62, 0.32], "Material": "Grass", "TopSurface": "Smooth", "BottomSurface": "Smooth" }
+      },
+      "Arena": {
+        "$className": "Model",
+        "Floor": { "$className": "Part", "$properties": { "Anchored": true, "Size": [120, 1, 120], "Position": [0, 0.5, 0], "Color": [0.62, 0.6, 0.56], "Material": "Concrete" } },
+        "PillarA": { "$className": "Part", "$properties": { "Anchored": true, "Size": [6, 18, 6], "Position": [30, 10, 30], "Color": [0.55, 0.5, 0.45], "Material": "Slate" } },
+        "PillarB": { "$className": "Part", "$properties": { "Anchored": true, "Size": [6, 18, 6], "Position": [-30, 10, 30], "Color": [0.55, 0.5, 0.45], "Material": "Slate" } },
+        "PillarC": { "$className": "Part", "$properties": { "Anchored": true, "Size": [6, 18, 6], "Position": [30, 10, -30], "Color": [0.55, 0.5, 0.45], "Material": "Slate" } },
+        "PillarD": { "$className": "Part", "$properties": { "Anchored": true, "Size": [6, 18, 6], "Position": [-30, 10, -30], "Color": [0.55, 0.5, 0.45], "Material": "Slate" } },
+        "Ramp": { "$className": "WedgePart", "$properties": { "Anchored": true, "Size": [12, 6, 20], "Position": [0, 4, -45], "Color": [0.7, 0.55, 0.35], "Material": "WoodPlanks" } },
+        "Ledge": { "$className": "Part", "$properties": { "Anchored": true, "Size": [12, 6, 16], "Position": [0, 4, -63], "Color": [0.7, 0.55, 0.35], "Material": "WoodPlanks" } }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [8, 1, 8], "Position": [0, 1.5, 20], "Duration": 0, "Color": [0.3, 0.5, 0.9], "Material": "SmoothPlastic" }
+      }
+    }
+  }
+}
