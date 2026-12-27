@@ -1,0 +1,22 @@
+; Dino, Oliver's own character from Amazing Dino
+[Info]
+name = "Dino"
+displayname = "Dino"
+versiondate = 12,27,2026
+mugenversion = 1.1
+author = "Oliver"
+pal.defaults = 1
+localcoord = 1280,720
+
+[Files]
+cmd      = dino.cmd
+cns      = dino.cns
+st       = dino.cns
+stcommon = common1.cns
+sprite   = dino.sff
+anim     = dino.air
+sound    =
+movelist = movelist.dat
+
+[Palette Keymap]
+x = 1

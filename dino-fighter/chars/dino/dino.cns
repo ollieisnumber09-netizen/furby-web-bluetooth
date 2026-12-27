@@ -1,0 +1,536 @@
+; Dino's constants and moves (1280x720 coordinates)
+; Lines ending in ;@something get their frame number filled in by fighter_import.py.
+
+[Data]
+life = 1000
+attack = 100
+defence = 100
+fall.defence_up = 50
+liedown.time = 60
+airjuggle = 15
+sparkno = 2
+guard.sparkno = 40
+KO.echo = 0
+volume = 0
+IntPersistIndex = 60
+FloatPersistIndex = 40
+
+[Size]
+xscale = 1
+yscale = 1
+ground.back = 56
+ground.front = 60
+air.back = 48
+air.front = 48
+height = 250
+attack.dist = 640
+proj.attack.dist = 360
+proj.doscale = 0
+head.pos = 10, -270
+mid.pos = 5, -160
+shadowoffset = 0
+draw.offset = 0,0
+
+[Velocity]
+walk.fwd  = 9
+walk.back = -8
+run.fwd  = 19, 0
+run.back = -18,-15.2
+jump.neu = 0,-34
+jump.back = -10.2,-34
+jump.fwd = 10.4,-34
+runjump.back = -10.2,-32.4
+runjump.fwd = 16,-32.4
+airjump.neu = 0,-32.4
+airjump.back = -10.2
+airjump.fwd = 10
+air.gethit.groundrecover = -.6,-14
+air.gethit.airrecover.mul = .5,.2
+air.gethit.airrecover.add = 0,-18
+air.gethit.airrecover.back = -4
+air.gethit.airrecover.fwd = 0
+air.gethit.airrecover.up = -8
+air.gethit.airrecover.down = 6
+
+[Movement]
+airjump.num = 1
+airjump.height = 140
+yaccel = 1.76
+stand.friction = .85
+crouch.friction = .82
+stand.friction.threshold = 8
+crouch.friction.threshold = .2
+air.gethit.groundlevel = 100
+air.gethit.groundrecover.ground.threshold = -80
+air.gethit.groundrecover.groundlevel = 40
+air.gethit.airrecover.threshold = -4
+air.gethit.airrecover.yaccel = 1.4
+air.gethit.trip.groundlevel = 60
+down.bounce.offset = 0, 80
+down.bounce.yaccel = 1.6
+down.bounce.groundlevel = 48
+down.friction.threshold = .2
+
+[Quotes]
+victory1 = "Bonk!"
+victory2 = "Rawr. That means good game."
+
+;=========================================================================
+; Win pose
+[Statedef 180]
+type = S
+ctrl = 0
+anim = 180
+velset = 0,0
+
+[State 180, show]
+type = Null
+trigger1 = 1
+
+; Intro: a happy hop, then ready to fight
+[Statedef 191]
+type = S
+ctrl = 0
+anim = 190
+velset = 0,0
+
+[State 191, wait]
+type = AssertSpecial
+trigger1 = AnimTime < 0
+flag = Intro
+
+[State 191, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+
+; Taunt
+[Statedef 195]
+type = S
+movetype = I
+physics = S
+ctrl = 0
+anim = 195
+velset = 0,0
+
+[State 195, power]
+type = PowerAdd
+trigger1 = Time = 0
+value = 50
+
+[State 195, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+;=========================================================================
+; Bonk (light headbutt)
+[Statedef 200]
+type = S
+movetype = A
+physics = S
+juggle = 1
+poweradd = 20
+ctrl = 0
+velset = 0,0
+anim = 200
+sprpriority = 2
+
+[State 200, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+damage = 28, 0
+animtype = Light
+guardflag = MA
+hitflag = MAF
+priority = 3, Hit
+pausetime = 8, 8
+sparkno = 0
+sparkxy = -10, -200
+hitsound = 5, 0
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 6
+ground.hittime = 11
+ground.velocity = -7
+air.velocity = -5, -8
+
+[State 200, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+; Big Headbutt (lunges forward)
+[Statedef 210]
+type = S
+movetype = A
+physics = S
+juggle = 4
+poweradd = 40
+ctrl = 0
+velset = 0,0
+anim = 210
+sprpriority = 2
+
+[State 210, lunge]
+type = VelSet
+trigger1 = AnimElem = 3 ;@heavy_punch_lunge
+x = 18
+
+[State 210, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+damage = 65, 0
+animtype = Hard
+guardflag = MA
+hitflag = MAF
+priority = 4, Hit
+pausetime = 12, 12
+sparkno = 1
+sparkxy = -10, -180
+hitsound = 5, 2
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 12
+ground.hittime = 17
+ground.velocity = -12
+air.velocity = -7, -10
+
+[State 210, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+; Stub Kick (light kick)
+[Statedef 230]
+type = S
+movetype = A
+physics = S
+juggle = 1
+poweradd = 20
+ctrl = 0
+velset = 0,0
+anim = 230
+sprpriority = 2
+
+[State 230, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+damage = 30, 0
+animtype = Light
+guardflag = MA
+hitflag = MAF
+priority = 3, Hit
+pausetime = 8, 8
+sparkno = 0
+sparkxy = -10, -40
+hitsound = 5, 0
+guardsound = 6, 0
+ground.type = Low
+ground.slidetime = 6
+ground.hittime = 11
+ground.velocity = -7
+air.velocity = -5, -8
+
+[State 230, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+; Drop Kick (knocks down)
+[Statedef 240]
+type = S
+movetype = A
+physics = S
+juggle = 4
+poweradd = 40
+ctrl = 0
+velset = 0,0
+anim = 240
+sprpriority = 2
+
+[State 240, push]
+type = VelSet
+trigger1 = AnimElem = 2
+x = 10
+
+[State 240, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+damage = 70, 0
+animtype = Hard
+guardflag = MA
+hitflag = MAF
+priority = 4, Hit
+pausetime = 12, 12
+sparkno = 1
+sparkxy = -10, -80
+hitsound = 5, 2
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 12
+ground.hittime = 17
+ground.velocity = -9, -14
+air.velocity = -8, -12
+fall = 1
+air.fall = 1
+
+[State 240, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+; Low Bonk (crouching headbutt)
+[Statedef 400]
+type = C
+movetype = A
+physics = C
+juggle = 1
+poweradd = 20
+ctrl = 0
+velset = 0,0
+anim = 400
+sprpriority = 2
+
+[State 400, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = C, NA
+damage = 25, 0
+animtype = Light
+guardflag = L
+hitflag = MAF
+priority = 3, Hit
+pausetime = 8, 8
+sparkno = 0
+sparkxy = -10, -120
+hitsound = 5, 0
+guardsound = 6, 0
+ground.type = Low
+ground.slidetime = 6
+ground.hittime = 11
+ground.velocity = -6
+air.velocity = -5, -8
+
+[State 400, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 11
+ctrl = 1
+
+; Sweep (crouching kick, trips)
+[Statedef 430]
+type = C
+movetype = A
+physics = C
+juggle = 4
+poweradd = 40
+ctrl = 0
+velset = 0,0
+anim = 430
+sprpriority = 2
+
+[State 430, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = C, NA
+damage = 55, 0
+animtype = Back
+guardflag = L
+hitflag = MAF
+priority = 4, Hit
+pausetime = 10, 10
+sparkno = 1
+sparkxy = -10, -30
+hitsound = 5, 1
+guardsound = 6, 0
+ground.type = Trip
+ground.slidetime = 10
+ground.hittime = 16
+ground.velocity = -5
+air.velocity = -5, -8
+fall = 1
+
+[State 430, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 11
+ctrl = 1
+
+; Air Headbutt
+[Statedef 600]
+type = A
+movetype = A
+physics = A
+juggle = 3
+poweradd = 20
+ctrl = 0
+anim = 600
+sprpriority = 2
+
+[State 600, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = A, NA
+damage = 45, 0
+animtype = Medium
+guardflag = HA
+hitflag = MAF
+priority = 3, Hit
+pausetime = 10, 10
+sparkno = 1
+sparkxy = -10, -160
+hitsound = 5, 1
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 8
+ground.hittime = 14
+ground.velocity = -8
+air.velocity = -6, -10
+
+; Air Kick
+[Statedef 630]
+type = A
+movetype = A
+physics = A
+juggle = 3
+poweradd = 20
+ctrl = 0
+anim = 630
+sprpriority = 2
+
+[State 630, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = A, NA
+damage = 50, 0
+animtype = Medium
+guardflag = HA
+hitflag = MAF
+priority = 3, Hit
+pausetime = 10, 10
+sparkno = 1
+sparkxy = -10, -60
+hitsound = 5, 1
+guardsound = 6, 0
+ground.type = Low
+ground.slidetime = 8
+ground.hittime = 14
+ground.velocity = -8
+air.velocity = -6, -10
+
+;=========================================================================
+; Star Throw: spikes go gold and he throws a spinning star (D, DF, F + punch)
+[Statedef 1000]
+type = S
+movetype = A
+physics = S
+juggle = 4
+poweradd = 50
+ctrl = 0
+velset = 0,0
+anim = 1000
+sprpriority = 2
+
+[State 1000, star]
+type = Projectile
+trigger1 = AnimElem = 4 ;@special_launch
+projid = 1000
+projanim = 1005
+projhitanim = 1006
+projremanim = 1006
+projcancelanim = 1006
+projscale = 1, 1
+offset = 120, -170
+velocity = 17, 0
+projremovetime = -1
+projpriority = 1
+projsprpriority = 3
+projedgebound = 60
+projstagebound = 60
+attr = S, SP
+damage = 60, 8
+animtype = Medium
+guardflag = MA
+hitflag = MAF
+pausetime = 0, 12
+sparkno = 2
+sparkxy = 0, 0
+hitsound = 5, 1
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 10
+ground.hittime = 15
+ground.velocity = -10
+air.velocity = -6, -10
+air.fall = 1
+
+[State 1000, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+; Egg Roll: curls up and rolls into them (D, DB, B + kick)
+[Statedef 1100]
+type = S
+movetype = A
+physics = N
+juggle = 4
+poweradd = 50
+ctrl = 0
+velset = 0,0
+anim = 1100
+sprpriority = 2
+
+[State 1100, go]
+type = VelSet
+trigger1 = Time = 5
+x = 16
+
+[State 1100, hit]
+type = HitDef
+trigger1 = Time = 5
+attr = S, SA
+damage = 75, 8
+animtype = Hard
+guardflag = MA
+hitflag = MAF
+priority = 4, Hit
+pausetime = 12, 12
+sparkno = 1
+sparkxy = -10, -120
+hitsound = 5, 2
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 12
+ground.hittime = 17
+ground.velocity = -10, -12
+air.velocity = -8, -12
+fall = 1
+air.fall = 1
+
+[State 1100, bump back]
+type = VelSet
+trigger1 = MoveContact = 1
+x = -6
+
+[State 1100, slow]
+type = VelMul
+trigger1 = Time > 30 || MoveContact
+x = .8
+
+[State 1100, end]
+type = ChangeState
+trigger1 = Time >= 44 || (MoveContact && Time >= 18 && MoveContact >= 12)
+value = 0
+ctrl = 1
