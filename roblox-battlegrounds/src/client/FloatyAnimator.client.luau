@@ -360,7 +360,7 @@ local function updateHair(rig: any, dt: number, bounce: number)
 		j.ax += j.vx * dt
 		j.az += j.vz * dt
 		if j.motor.Parent then
-			j.motor.C0 = j.rest * CFrame.Angles(j.ax, 0, j.az)
+			j.motor.Transform = CFrame.Angles(j.ax, 0, j.az)
 		end
 	end
 end
@@ -434,7 +434,9 @@ local function step(dt: number)
 		for name, target in targets do
 			local c = rig.cur[name]:Lerp(target, a)
 			rig.cur[name] = c
-			;(rig :: any)[name].C0 = c
+			-- write through Transform (C0 can be locked on avatar joints)
+			local motor = (rig :: any)[name] :: Motor6D
+			motor.Transform = motor.C0:Inverse() * c
 		end
 
 		-- body: bob, lean forward when running, sway, lean into turns
@@ -446,8 +448,9 @@ local function step(dt: number)
 			local twist = math.sin(rig.phase) * lerp(0.08, 0.15, run) * walk
 			local body = CFrame.new(0, bob, 0) * CFrame.Angles(lean, twist, sway + turn)
 			rig.cur.body = rig.cur.body:Lerp(body, damp(14, dt))
-			-- offset in the root part's space so it works for both R6 and R15
-			rig.rootJoint.C0 = rig.cur.body * rig.rootBase
+			-- Root joint C0 is read-only on avatars, so drive it through Transform.
+			-- body is in the root part's space; convert it into the joint's frame.
+			rig.rootJoint.Transform = rig.rootBase:Inverse() * rig.cur.body * rig.rootBase
 		end
 
 		-- effects only near the camera
@@ -498,4 +501,11 @@ for _, inst in CollectionService:GetTagged(FloatyRig.TAG) do
 	end
 end
 
-RunService.RenderStepped:Connect(step)
+RunService.RenderStepped:Connect(function(dt)
+	-- never let one bad frame spam errors every frame
+	local ok, err = pcall(step, dt)
+	if not ok then
+		warn("[FloatyAnimator] stopped animating after an error:", err)
+		table.clear(rigs)
+	end
+end)

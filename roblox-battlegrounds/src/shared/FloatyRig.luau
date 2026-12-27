@@ -201,7 +201,10 @@ local function bind(character: Model)
 		if d:IsA("BasePart") and HIDE[d.Name] then
 			hidePart(d)
 		elseif d:IsA("Motor6D") and PIN_JOINTS[d.Name] then
-			d:Destroy()
+			-- disable rather than destroy, so Roblox doesn't rebuild them
+			if d.Enabled then
+				d.Enabled = false
+			end
 		elseif d:IsA("Accessory") and isHatOrHair(d) then
 			d:Destroy()
 		end
@@ -285,7 +288,7 @@ function FloatyRig.apply(character: Model)
 	end
 	character.DescendantAdded:Connect(function(d)
 		if (d:IsA("BasePart") and (HIDE[d.Name] or d.Name == "Head" or d.Name:find("Hand") or d.Name:find("Foot")))
-			or (d:IsA("Motor6D") and PIN_JOINTS[d.Name])
+			or (d:IsA("Motor6D") and PIN_JOINTS[d.Name] and d.Enabled)
 			or d:IsA("Accessory")
 		then
 			rebindSoon()
