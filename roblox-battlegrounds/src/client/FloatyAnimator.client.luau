@@ -328,6 +328,22 @@ local function updateHair(rig: any, dt: number, bounce: number)
 		rig.hair = list
 	end
 	if #rig.hair == 0 then
+		-- custom hair accessory: bounce and lean the whole thing
+		local acc = character:FindFirstChild("FloatyHairAccessory")
+		local handle = acc and acc:FindFirstChild("Handle")
+		local weld = handle and handle:FindFirstChild("AccessoryWeld") :: Weld?
+		if weld then
+			if not rig.accRest then
+				rig.accRest = weld.C0
+				rig.accAx, rig.accVx = 0, 0
+			end
+			local root = rig.root
+			local localVel = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+			local target = math.clamp(-localVel.Z * 0.01 + bounce * 0.12, -0.35, 0.35)
+			rig.accVx += ((target - rig.accAx) * 120 - rig.accVx * 9) * dt
+			rig.accAx += rig.accVx * dt
+			weld.C0 = rig.accRest * CFrame.new(0, bounce * 0.06, 0) * CFrame.Angles(rig.accAx, 0, 0)
+		end
 		return
 	end
 

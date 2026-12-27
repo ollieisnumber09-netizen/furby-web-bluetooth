@@ -19,3 +19,6 @@ Shift lock is turned off because Shift is the run key.
 - Stride length, swing size, lean: `footTarget`, `handTarget` and the body section in `FloatyAnimator`.
 
 Source is a Rojo project (`default.project.json`) if you ever want to sync from files.
+
+## Using your own hair
+Put an **Accessory** named `FloatyHairAccessory` in **ReplicatedStorage** (for example a hair you made or imported, with a `Handle` and a `HairAttachment`). Every floaty fighter will wear it instead of the built-in hair, and it bounces and leans as you move.

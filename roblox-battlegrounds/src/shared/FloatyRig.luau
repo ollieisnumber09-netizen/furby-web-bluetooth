@@ -202,7 +202,7 @@ local function bind(character: Model)
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") and HIDE[d.Name] then
 			hidePart(d)
-		elseif d:IsA("Accessory") and isHatOrHair(d) then
+		elseif d:IsA("Accessory") and d.Name ~= "FloatyHairAccessory" and isHatOrHair(d) then
 			d:Destroy()
 		end
 	end
@@ -238,6 +238,20 @@ local function bind(character: Model)
 				m.Part1 = part
 			end
 		end
+	end
+
+	-- your own hair: put an Accessory named "FloatyHairAccessory" in
+	-- ReplicatedStorage and it's used instead of the built-in hair
+	local custom = game:GetService("ReplicatedStorage"):FindFirstChild("FloatyHairAccessory")
+	if custom and custom:IsA("Accessory") then
+		if not character:FindFirstChild("FloatyHairAccessory") then
+			local built = character:FindFirstChild("FloatyHair")
+			if built then
+				built:Destroy()
+			end
+			humanoid:AddAccessory(custom:Clone())
+		end
+		return
 	end
 
 	local head = character:FindFirstChild("Head") :: BasePart?

@@ -227,7 +227,7 @@ local function bind(character: Model)
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") and HIDE[d.Name] then
 			hidePart(d)
-		elseif d:IsA("Accessory") and isHatOrHair(d) then
+		elseif d:IsA("Accessory") and d.Name ~= "FloatyHairAccessory" and isHatOrHair(d) then
 			d:Destroy()
 		end
 	end
@@ -263,6 +263,20 @@ local function bind(character: Model)
 				m.Part1 = part
 			end
 		end
+	end
+
+	-- your own hair: put an Accessory named "FloatyHairAccessory" in
+	-- ReplicatedStorage and it's used instead of the built-in hair
+	local custom = game:GetService("ReplicatedStorage"):FindFirstChild("FloatyHairAccessory")
+	if custom and custom:IsA("Accessory") then
+		if not character:FindFirstChild("FloatyHairAccessory") then
+			local built = character:FindFirstChild("FloatyHair")
+			if built then
+				built:Destroy()
+			end
+			humanoid:AddAccessory(custom:Clone())
+		end
+		return
 	end
 
 	local head = character:FindFirstChild("Head") :: BasePart?
@@ -775,6 +789,22 @@ local function updateHair(rig: any, dt: number, bounce: number)
 		rig.hair = list
 	end
 	if #rig.hair == 0 then
+		-- custom hair accessory: bounce and lean the whole thing
+		local acc = character:FindFirstChild("FloatyHairAccessory")
+		local handle = acc and acc:FindFirstChild("Handle")
+		local weld = handle and handle:FindFirstChild("AccessoryWeld") :: Weld?
+		if weld then
+			if not rig.accRest then
+				rig.accRest = weld.C0
+				rig.accAx, rig.accVx = 0, 0
+			end
+			local root = rig.root
+			local localVel = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
+			local target = math.clamp(-localVel.Z * 0.01 + bounce * 0.12, -0.35, 0.35)
+			rig.accVx += ((target - rig.accAx) * 120 - rig.accVx * 9) * dt
+			rig.accAx += rig.accVx * dt
+			weld.C0 = rig.accRest * CFrame.new(0, bounce * 0.06, 0) * CFrame.Angles(rig.accAx, 0, 0)
+		end
 		return
 	end
 
