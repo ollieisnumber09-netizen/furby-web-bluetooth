@@ -24,10 +24,9 @@
         <Properties>
           <string name="Name">FloatyRig</string>
           <string name="Source"><![CDATA[-- FloatyRig: the "floaty" fighter look.
---  * Removes the upper/lower arms and legs and floats your avatar's own
---    hands and feet next to the body (R15). R6 avatars get small cut-down
---    hand and foot blocks in their arm/leg colours.
---  * Removes your hats and hair and gives you rigged, floppy cartoon hair.
+--  * Removes the arms and legs and floats square hands and chunky feet next
+--    to the body, coloured like your avatar's hands and feet. R6 and R15.
+--  * Removes your hats and hair and gives you rigged, low-poly spiky hair.
 -- Server calls FloatyRig.apply(character). The client animator
 -- (FloatyAnimator) drives every motor this creates.
 
@@ -37,26 +36,27 @@ local FloatyRig = {}
 
 FloatyRig.TAG = "FloatyFighter"
 
--- change this to recolour the hair
+-- change these to restyle
 FloatyRig.HAIR_COLOR = Color3.fromRGB(240, 150, 40)
+FloatyRig.HAND_SIZE = Vector3.new(0.8, 0.8, 0.8)
+FloatyRig.FOOT_SIZE = Vector3.new(0.85, 0.75, 1.3)
 
 local HIDE = {
 	-- R6
 	["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
-	-- R15 (hands and feet stay visible, they float)
-	LeftUpperArm = true, LeftLowerArm = true, RightUpperArm = true, RightLowerArm = true,
-	LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, RightLowerLeg = true,
+	-- R15
+	LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
+	RightUpperArm = true, RightLowerArm = true, RightHand = true,
+	LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
+	RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
 }
 
--- R15 joints that would pin the hands/feet to the (hidden) arms and legs
-local PIN_JOINTS = { LeftWrist = true, RightWrist = true, LeftAnkle = true, RightAnkle = true }
-
--- motor name -> R15 part name
+-- floating piece -> { R15 part to copy colour from, R6 part to copy colour from }
 local FLOAT_PARTS = {
-	FloatyHandL = "LeftHand",
-	FloatyHandR = "RightHand",
-	FloatyFootL = "LeftFoot",
-	FloatyFootR = "RightFoot",
+	FloatyHandL = { "LeftHand", "Left Arm" },
+	FloatyHandR = { "RightHand", "Right Arm" },
+	FloatyFootL = { "LeftFoot", "Left Leg" },
+	FloatyFootR = { "RightFoot", "Right Leg" },
 }
 
 local function hidePart(part: BasePart)
@@ -86,8 +86,8 @@ local function isHatOrHair(acc: Accessory): boolean
 	return false
 end
 
-local function newPart(name: string, size: Vector3, color: Color3): Part
-	local p = Instance.new("Part")
+local function newPart(name: string, size: Vector3, color: Color3, wedge: boolean?): BasePart
+	local p: BasePart = if wedge then Instance.new("WedgePart") else Instance.new("Part")
 	p.Name = name
 	p.Size = size
 	p.Color = color
@@ -101,6 +101,14 @@ local function newPart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
+local function fix(a: BasePart, b: BasePart, c0: CFrame)
+	local w = Instance.new("Weld")
+	w.Part0 = a
+	w.Part1 = b
+	w.C0 = c0
+	w.Parent = b
+end
+
 function FloatyRig.groundOffset(humanoid: Humanoid, root: BasePart): number
 	if humanoid.RigType == Enum.HumanoidRigType.R6 then
 		return -(root.Size.Y / 2 + 2)
@@ -109,29 +117,37 @@ function FloatyRig.groundOffset(humanoid: Humanoid, root: BasePart): number
 end
 
 -- Hair --------------------------------------------------------------------
+-- Low-poly hair: a blocky cap plus chunky spikes. Each spike segment is two
+-- wedges back to back (a triangular blade), joined by Motor6Ds so the
+-- client animator can flop them around.
 
 -- Each tuft: base position on the head (head space, -Z is the face),
--- rest direction (pitch, yaw, roll in degrees), segment count, length, thickness.
+-- rest direction (pitch, yaw, roll in degrees), segments, length, width, depth.
 local TUFTS = {
-	-- two big floppy tufts on top
-	{ pos = Vector3.new(-0.18, 0.55, 0.05), rot = Vector3.new(-25, 0, 18), segs = 4, len = 0.55, thick = 0.42 },
-	{ pos = Vector3.new(0.2, 0.55, 0.12), rot = Vector3.new(-35, 0, -14), segs = 4, len = 0.6, thick = 0.44 },
-	-- fringe spikes over the forehead
-	{ pos = Vector3.new(-0.32, 0.45, -0.38), rot = Vector3.new(-70, 0, 25), segs = 2, len = 0.38, thick = 0.3 },
-	{ pos = Vector3.new(0, 0.5, -0.42), rot = Vector3.new(-78, 0, 0), segs = 2, len = 0.42, thick = 0.32 },
-	{ pos = Vector3.new(0.32, 0.45, -0.38), rot = Vector3.new(-70, 0, -25), segs = 2, len = 0.38, thick = 0.3 },
-	-- spikes out the back
-	{ pos = Vector3.new(-0.28, 0.35, 0.42), rot = Vector3.new(70, 0, 20), segs = 2, len = 0.4, thick = 0.3 },
-	{ pos = Vector3.new(0.28, 0.35, 0.42), rot = Vector3.new(70, 0, -20), segs = 2, len = 0.4, thick = 0.3 },
-	{ pos = Vector3.new(0, 0.2, 0.5), rot = Vector3.new(95, 0, 0), segs = 2, len = 0.35, thick = 0.28 },
+	-- three big spikes swept up and back
+	{ pos = Vector3.new(-0.3, 0.6, 0), rot = Vector3.new(35, 0, 28), segs = 3, len = 0.6, w = 0.45, d = 0.5 },
+	{ pos = Vector3.new(0, 0.66, 0.1), rot = Vector3.new(28, 0, 0), segs = 3, len = 0.75, w = 0.5, d = 0.55 },
+	{ pos = Vector3.new(0.3, 0.6, 0), rot = Vector3.new(35, 0, -28), segs = 3, len = 0.6, w = 0.45, d = 0.5 },
+	-- short fringe spikes over the forehead
+	{ pos = Vector3.new(-0.35, 0.6, -0.5), rot = Vector3.new(-130, 0, 15), segs = 1, len = 0.32, w = 0.35, d = 0.3 },
+	{ pos = Vector3.new(0, 0.62, -0.52), rot = Vector3.new(-135, 0, 0), segs = 1, len = 0.36, w = 0.38, d = 0.32 },
+	{ pos = Vector3.new(0.35, 0.6, -0.5), rot = Vector3.new(-130, 0, -15), segs = 1, len = 0.32, w = 0.35, d = 0.3 },
+	-- spikes down the back
+	{ pos = Vector3.new(-0.3, 0.35, 0.55), rot = Vector3.new(140, 0, 15), segs = 2, len = 0.45, w = 0.4, d = 0.36 },
+	{ pos = Vector3.new(0.3, 0.35, 0.55), rot = Vector3.new(140, 0, -15), segs = 2, len = 0.45, w = 0.4, d = 0.36 },
+	-- side spikes
+	{ pos = Vector3.new(-0.62, 0.35, 0), rot = Vector3.new(0, 0, 115), segs = 2, len = 0.38, w = 0.32, d = 0.38 },
+	{ pos = Vector3.new(0.62, 0.35, 0), rot = Vector3.new(0, 0, -115), segs = 2, len = 0.38, w = 0.32, d = 0.38 },
 }
 
-local function ellipsoid(name: string, size: Vector3): Part
-	local p = newPart(name, size, FloatyRig.HAIR_COLOR)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = p
-	return p
+-- a triangular blade along +Y, ridge on top: two wedges with flat backs touching
+local function blade(name: string, w: number, len: number, d: number): BasePart
+	local front = newPart(name, Vector3.new(w, len, d / 2), FloatyRig.HAIR_COLOR, true)
+	local back = newPart(name .. "B", Vector3.new(w, len, d / 2), FloatyRig.HAIR_COLOR, true)
+	back.Parent = front
+	-- a wedge's flat face is its +Z side; mirror the second wedge onto it
+	fix(front, back, CFrame.new(0, 0, d / 2) * CFrame.Angles(0, math.pi, 0))
+	return front
 end
 
 local function buildHair(character: Model, head: BasePart)
@@ -147,37 +163,47 @@ local function buildHair(character: Model, head: BasePart)
 	local hair = Instance.new("Model")
 	hair.Name = "FloatyHair"
 
-	local cap = ellipsoid("Cap", Vector3.new(1.22, 0.6, 1.25) * s)
+	-- blocky cap with sloped front and back
+	local cap = newPart("Cap", Vector3.new(1.3, 0.42, 1.0) * s, FloatyRig.HAIR_COLOR)
 	cap.Parent = hair
-	local capWeld = Instance.new("Motor6D")
-	capWeld.Name = "HairCap"
-	capWeld.Part0 = head
-	capWeld.Part1 = cap
-	capWeld.C0 = CFrame.new(0, 0.42 * s, 0.05 * s)
-	capWeld.Parent = cap
+	local capJoint = Instance.new("Motor6D")
+	capJoint.Name = "HairCap"
+	capJoint.Part0 = head
+	capJoint.Part1 = cap
+	capJoint.C0 = CFrame.new(0, 0.5 * s, 0.05 * s)
+	capJoint.Parent = cap
+	local frontSlope = newPart("CapFront", Vector3.new(1.3, 0.42, 0.3) * s, FloatyRig.HAIR_COLOR, true)
+	frontSlope.Parent = cap
+	fix(cap, frontSlope, CFrame.new(0, 0, -0.65 * s))
+	local backSlope = newPart("CapBack", Vector3.new(1.3, 0.8, 0.35) * s, FloatyRig.HAIR_COLOR, true)
+	backSlope.Parent = cap
+	fix(cap, backSlope, CFrame.new(0, -0.19 * s, 0.67 * s) * CFrame.Angles(0, math.pi, 0))
 
 	for t, tuft in TUFTS do
 		local prev: BasePart = head
 		local prevLen = 0
 		for i = 1, tuft.segs do
-			local k = 1 - (i - 1) / (tuft.segs + 0.5)
-			local len = tuft.len * s * (1 - 0.1 * (i - 1))
-			local seg = ellipsoid(("Tuft%d_%d"):format(t, i), Vector3.new(tuft.thick * k, len * 1.25, tuft.thick * k) * s)
+			local k = 1 - (i - 1) * 0.28
+			local len = tuft.len * s * (1 - 0.12 * (i - 1))
+			local depth = tuft.d * k * s
+			local seg = blade(("Tuft%d_%d"):format(t, i), tuft.w * k * s, len, depth)
 			seg.Parent = hair
 			local rest: CFrame
 			if i == 1 then
 				rest = CFrame.new(tuft.pos * s)
 					* CFrame.Angles(math.rad(tuft.rot.X), math.rad(tuft.rot.Y), math.rad(tuft.rot.Z))
 			else
-				-- continue from the tip of the previous segment, curling a little more
-				rest = CFrame.new(0, prevLen / 2, 0) * CFrame.Angles(math.rad(tuft.rot.X) * 0.25, 0, math.rad(tuft.rot.Z) * 0.25)
+				-- continue from near the tip of the previous segment, curling a bit more
+				rest = CFrame.new(0, prevLen * 0.4, 0)
+					* CFrame.Angles(math.rad(tuft.rot.X) * 0.3, 0, math.rad(tuft.rot.Z) * 0.3)
 			end
 			local m = Instance.new("Motor6D")
 			m.Name = "HairJoint"
 			m.Part0 = prev
 			m.Part1 = seg
 			m.C0 = rest
-			m.C1 = CFrame.new(0, -len / 2, 0)
+			-- pivot at the bottom of the blade, on the seam between the two wedges
+			m.C1 = CFrame.new(0, -len / 2, depth / 4)
 			m:SetAttribute("RestC0", rest)
 			m:SetAttribute("Tuft", t)
 			m:SetAttribute("Depth", i)
@@ -191,13 +217,6 @@ local function buildHair(character: Model, head: BasePart)
 end
 
 -- Limbs -------------------------------------------------------------------
-
-local function r6Piece(name: string, isFoot: boolean, color: Color3, scale: number): Part
-	if isFoot then
-		return newPart(name, Vector3.new(0.85, 0.55, 1.15) * scale, color)
-	end
-	return newPart(name, Vector3.new(0.8, 0.8, 0.8) * scale, color)
-end
 
 local function getMotor(root: BasePart, name: string, c0: CFrame): Motor6D
 	local m = root:FindFirstChild(name) :: Motor6D?
@@ -225,46 +244,34 @@ local function bind(character: Model)
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") and HIDE[d.Name] then
 			hidePart(d)
-		elseif d:IsA("Motor6D") and PIN_JOINTS[d.Name] then
-			-- disable rather than destroy, so Roblox doesn't rebuild them
-			if d.Enabled then
-				d.Enabled = false
-			end
 		elseif d:IsA("Accessory") and isHatOrHair(d) then
 			d:Destroy()
 		end
 	end
 
+	local footHalf = FloatyRig.FOOT_SIZE.Y / 2
 	local defaults = {
 		FloatyHandL = CFrame.new(-1.6 * scale, 0.2 * scale, 0),
 		FloatyHandR = CFrame.new(1.6 * scale, 0.2 * scale, 0),
-		FloatyFootL = CFrame.new(-0.55 * scale, ground + 0.3 * scale, 0),
-		FloatyFootR = CFrame.new(0.55 * scale, ground + 0.3 * scale, 0),
+		FloatyFootL = CFrame.new(-0.55 * scale, ground + footHalf * scale, 0),
+		FloatyFootR = CFrame.new(0.55 * scale, ground + footHalf * scale, 0),
 	}
 
-	for motorName, partName in FLOAT_PARTS do
-		local part: BasePart? = nil
-		if isR6 then
-			part = character:FindFirstChild(motorName .. "Part") :: BasePart?
-			if not part then
-				local limb = character:FindFirstChild(
-					if motorName == "FloatyHandL" then "Left Arm"
-					elseif motorName == "FloatyHandR" then "Right Arm"
-					elseif motorName == "FloatyFootL" then "Left Leg"
-					else "Right Leg"
-				) :: BasePart?
-				local color = if limb then limb.Color else Color3.fromRGB(240, 200, 160)
-				local p = r6Piece(motorName .. "Part", partName:find("Foot") ~= nil, color, scale)
-				p.CFrame = root.CFrame * defaults[motorName]
-				p.Parent = character
-				part = p
-			end
-		else
-			part = character:FindFirstChild(partName) :: BasePart?
+	for motorName, sources in FLOAT_PARTS do
+		local source = character:FindFirstChild(if isR6 then sources[2] else sources[1]) :: BasePart?
+		local isFoot = motorName:find("Foot") ~= nil
+		local part = character:FindFirstChild(motorName .. "Part") :: BasePart?
+		if not part then
+			local size = (if isFoot then FloatyRig.FOOT_SIZE else FloatyRig.HAND_SIZE) * scale
+			local p = newPart(motorName .. "Part", size, Color3.fromRGB(240, 200, 160))
+			p.CFrame = root.CFrame * defaults[motorName]
+			p.Parent = character
+			part = p
 		end
 		if part then
-			part.CanCollide = false
-			part.Massless = true
+			if source then
+				part.Color = source.Color
+			end
 			local m = getMotor(root, motorName, defaults[motorName])
 			if m.Part0 ~= root then
 				m.Part0 = root
@@ -312,10 +319,7 @@ function FloatyRig.apply(character: Model)
 		end)
 	end
 	character.DescendantAdded:Connect(function(d)
-		if (d:IsA("BasePart") and (HIDE[d.Name] or d.Name == "Head" or d.Name:find("Hand") or d.Name:find("Foot")))
-			or (d:IsA("Motor6D") and PIN_JOINTS[d.Name] and d.Enabled)
-			or d:IsA("Accessory")
-		then
+		if (d:IsA("BasePart") and (HIDE[d.Name] or d.Name == "Head")) or d:IsA("Accessory") then
 			rebindSoon()
 		end
 	end)
@@ -512,6 +516,7 @@ type Rig = {
 	lastCosR: number,
 	time: number,
 	cur: { [string]: CFrame },
+	bob: number,
 }
 
 local rigs: { [Model]: Rig } = {}
@@ -654,6 +659,7 @@ local function setup(character: Model)
 		speed = 0,
 		air = 0,
 		land = 0,
+		bob = 0,
 		wasAir = false,
 		lastCosL = 1,
 		lastCosR = -1,
@@ -881,6 +887,11 @@ local function step(dt: number)
 		local localVel = root.CFrame:VectorToObjectSpace(flat)
 		local dir = if localVel.Magnitude > 1 then Vector3.new(localVel.X, 0, localVel.Z).Unit else Vector3.new(0, 0, -1)
 
+		-- bouncy body: highest at the wide stride poses, sharp dip as the feet pass
+		local wideAmt = math.abs(math.sin(rig.phase)) ^ 0.6
+		rig.bob = ((wideAmt - 0.55) * 2 * lerp(0.22, 0.42, run) * walk
+			- rig.land * 0.45
+			+ math.sin(rig.time * 2.2) * 0.07 * (1 - walk)) * scale
 		local halfL = rig.footL.Part1 and rig.footL.Part1.Size.Y / 2 or 0.3 * scale
 		local halfR = rig.footR.Part1 and rig.footR.Part1.Size.Y / 2 or 0.3 * scale
 		local targets = {
@@ -889,6 +900,10 @@ local function step(dt: number)
 			handL = handTarget(-1, rig.phase, walk, run, rig.air, rig.land, rig.time, dir, scale),
 			handR = handTarget(1, rig.phase + math.pi, walk, run, rig.air, rig.land, rig.time, dir, scale),
 		}
+
+		local handLift = CFrame.new(0, rig.bob * 1.1, 0)
+		targets.handL = handLift * targets.handL
+		targets.handR = handLift * targets.handR
 
 		local a = damp(22, dt)
 		for name, target in targets do
@@ -901,13 +916,13 @@ local function step(dt: number)
 
 		-- body: bob, lean forward when running, sway, lean into turns
 		if rig.rootJoint then
-			local bob = (-math.cos(rig.phase * 2) * lerp(0.08, 0.2, run) * walk - rig.land * 0.35 + math.sin(rig.time * 2) * 0.04 * (1 - walk)) * scale
+			local bob = rig.bob
 			local lean = -(0.06 * walk + 0.2 * run) + rig.air * 0.08
 			local turn = math.clamp(root.AssemblyAngularVelocity.Y * -0.025, -0.25, 0.25) * walk
 			local sway = math.sin(rig.phase) * 0.05 * walk
 			local twist = math.sin(rig.phase) * lerp(0.08, 0.15, run) * walk
 			local body = CFrame.new(0, bob, 0) * CFrame.Angles(lean, twist, sway + turn)
-			rig.cur.body = rig.cur.body:Lerp(body, damp(14, dt))
+			rig.cur.body = rig.cur.body:Lerp(body, damp(26, dt))
 			-- Root joint C0 is read-only on avatars, so drive it through Transform.
 			-- body is in the root part's space; convert it into the joint's frame.
 			rig.rootJoint.Transform = rig.rootBase:Inverse() * rig.cur.body * rig.rootBase

@@ -6,7 +6,7 @@
 3. Walk with WASD, hold **Left Shift** to run, Space to jump. On mobile there's a Run button.
 
 ## What's where
-- `ReplicatedStorage/Shared/FloatyRig` - strips the arms and legs, builds the gloves and shoes (R6 and R15).
+- `ReplicatedStorage/Shared/FloatyRig` - removes arms, legs, hats and hair; adds square floating hands, chunky feet and rigged low-poly hair (R6 and R15). Colours and sizes at the top.
 - `ServerScriptService/Server/Characters` - applies the rig to everyone on spawn.
 - `StarterPlayer/StarterPlayerScripts/FloatyAnimator` - procedural idle / walk / run / jump / land animation, hand trails and dust puffs. Runs on every client so everyone sees it, no animation uploads needed.
 - `StarterPlayer/StarterCharacterScripts/Animate` - replaces the default Roblox animations and handles sprinting + FOV kick.
@@ -14,7 +14,7 @@
 Shift lock is turned off because Shift is the run key.
 
 ## Tweaking
-- Glove and shoe colours: top of `FloatyRig`.
+- Hair colour, hand and foot sizes: top of `FloatyRig`. Hair spikes: the `TUFTS` table.
 - Walk/run speeds: `WALK_SPEED` / `RUN_SPEED` in both `Animate` and `FloatyAnimator`.
 - Stride length, swing size, lean: `footTarget`, `handTarget` and the body section in `FloatyAnimator`.
 

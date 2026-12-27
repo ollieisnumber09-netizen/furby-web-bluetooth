@@ -52,6 +52,7 @@ type Rig = {
 	lastCosR: number,
 	time: number,
 	cur: { [string]: CFrame },
+	bob: number,
 }
 
 local rigs: { [Model]: Rig } = {}
@@ -194,6 +195,7 @@ local function setup(character: Model)
 		speed = 0,
 		air = 0,
 		land = 0,
+		bob = 0,
 		wasAir = false,
 		lastCosL = 1,
 		lastCosR = -1,
@@ -421,6 +423,11 @@ local function step(dt: number)
 		local localVel = root.CFrame:VectorToObjectSpace(flat)
 		local dir = if localVel.Magnitude > 1 then Vector3.new(localVel.X, 0, localVel.Z).Unit else Vector3.new(0, 0, -1)
 
+		-- bouncy body: highest at the wide stride poses, sharp dip as the feet pass
+		local wideAmt = math.abs(math.sin(rig.phase)) ^ 0.6
+		rig.bob = ((wideAmt - 0.55) * 2 * lerp(0.22, 0.42, run) * walk
+			- rig.land * 0.45
+			+ math.sin(rig.time * 2.2) * 0.07 * (1 - walk)) * scale
 		local halfL = rig.footL.Part1 and rig.footL.Part1.Size.Y / 2 or 0.3 * scale
 		local halfR = rig.footR.Part1 and rig.footR.Part1.Size.Y / 2 or 0.3 * scale
 		local targets = {
@@ -429,6 +436,10 @@ local function step(dt: number)
 			handL = handTarget(-1, rig.phase, walk, run, rig.air, rig.land, rig.time, dir, scale),
 			handR = handTarget(1, rig.phase + math.pi, walk, run, rig.air, rig.land, rig.time, dir, scale),
 		}
+
+		local handLift = CFrame.new(0, rig.bob * 1.1, 0)
+		targets.handL = handLift * targets.handL
+		targets.handR = handLift * targets.handR
 
 		local a = damp(22, dt)
 		for name, target in targets do
@@ -441,13 +452,13 @@ local function step(dt: number)
 
 		-- body: bob, lean forward when running, sway, lean into turns
 		if rig.rootJoint then
-			local bob = (-math.cos(rig.phase * 2) * lerp(0.08, 0.2, run) * walk - rig.land * 0.35 + math.sin(rig.time * 2) * 0.04 * (1 - walk)) * scale
+			local bob = rig.bob
 			local lean = -(0.06 * walk + 0.2 * run) + rig.air * 0.08
 			local turn = math.clamp(root.AssemblyAngularVelocity.Y * -0.025, -0.25, 0.25) * walk
 			local sway = math.sin(rig.phase) * 0.05 * walk
 			local twist = math.sin(rig.phase) * lerp(0.08, 0.15, run) * walk
 			local body = CFrame.new(0, bob, 0) * CFrame.Angles(lean, twist, sway + turn)
-			rig.cur.body = rig.cur.body:Lerp(body, damp(14, dt))
+			rig.cur.body = rig.cur.body:Lerp(body, damp(26, dt))
 			-- Root joint C0 is read-only on avatars, so drive it through Transform.
 			-- body is in the root part's space; convert it into the joint's frame.
 			rig.rootJoint.Transform = rig.rootBase:Inverse() * rig.cur.body * rig.rootBase
