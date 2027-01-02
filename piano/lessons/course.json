@@ -1,0 +1,64 @@
+{
+ "units": [
+  {
+   "title": "1 · First steps",
+   "lessons": [
+    "lesson:l01-keyboard",
+    "lesson:l02-white-keys",
+    "lesson:l03-finger-numbers",
+    "lesson:l04-rhythm",
+    "lesson:l05-steps-skips"
+   ]
+  },
+  {
+   "title": "2 · First songs",
+   "lessons": [
+    "song:hot-cross-buns",
+    "song:mary-had-a-little-lamb",
+    "song:twinkle-twinkle",
+    "song:ode-to-joy",
+    "song:jingle-bells",
+    "song:au-clair-de-la-lune",
+    "song:frere-jacques",
+    "song:row-row-row"
+   ]
+  },
+  {
+   "title": "3 · Two hands",
+   "lessons": [
+    "lesson:l06-parallel",
+    "lesson:l07-contrary",
+    "lesson:l08-melody-bass"
+   ]
+  },
+  {
+   "title": "4 · Scales",
+   "lessons": [
+    "lesson:l09-sharps-flats",
+    "lesson:l10-whole-half",
+    "lesson:l11-c-scale",
+    "lesson:l12-g-scale",
+    "lesson:l13-f-scale",
+    "lesson:l14-a-minor",
+    "lesson:l15-d-scale"
+   ]
+  },
+  {
+   "title": "5 · Chords",
+   "lessons": [
+    "lesson:l16-triads",
+    "lesson:l17-major-minor",
+    "lesson:l18-c-f-g",
+    "lesson:l19-alberti"
+   ]
+  },
+  {
+   "title": "6 · Pieces",
+   "lessons": [
+    "song:minuet-in-g",
+    "song:canon-in-d",
+    "song:fur-elise"
+   ]
+  }
+ ]
+}

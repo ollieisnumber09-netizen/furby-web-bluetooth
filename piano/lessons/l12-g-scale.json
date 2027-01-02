@@ -1,0 +1,44 @@
+{
+ "title": "G major scale (one sharp)",
+ "bpm": 80,
+ "labels": "c",
+ "about": "G major has one black key: F-sharp. Same fingering as C major.",
+ "steps": [
+  "listen",
+  "R@0.6",
+  "R@0.9",
+  "L@0.6",
+  "L@0.9"
+ ],
+ "parts": {
+  "R": "G4:q@1 A4@2 B4@3 C5@1 | D5@2 E5@3 F#5@4 G5@5 | G5@5 F#5@4 E5@3 D5@2 | C5@1 B4@3 A4@2 G4@1 | r:w | r:w | r:w | r:w",
+  "L": "r:w | r:w | r:w | r:w | G2:q@5 A2@4 B2@3 C3@2 | D3@1 E3@3 F#3@2 G3@1 | G3@1 F#3@2 E3@3 D3@1 | C3@2 B2@3 A2@4 G2@5"
+ },
+ "sections": [
+  {
+   "title": "Right hand",
+   "bars": "1-4",
+   "text": "Right hand: 1 2 3, thumb under to C, then 2 3 4 5. Finger 4 plays the F-sharp (the black key).",
+   "steps": [
+    "listen",
+    "R@0.6",
+    "R@0.9",
+    "play@0.7"
+   ]
+  },
+  {
+   "title": "Left hand",
+   "bars": "5-8",
+   "text": "Left hand: 5 4 3 2 1, then 3 crosses over to E, then 2 on F-sharp, 1 on G.",
+   "steps": [
+    "listen",
+    "L@0.6",
+    "L@0.9",
+    "play@0.7"
+   ]
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

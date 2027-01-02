@@ -1,0 +1,35 @@
+{
+ "title": "Steps and skips",
+ "bpm": 80,
+ "labels": "c",
+ "about": "Notes that move to the very next key are STEPS. Notes that jump over one key are SKIPS. Recognising them makes reading music much faster.",
+ "steps": [
+  "listen",
+  "R",
+  "L"
+ ],
+ "parts": {
+  "R": "C4:q@1 D4@2 E4@3 D4@2 | E4@3 F4@4 G4:h@5 | G4:q@5 F4@4 E4@3 F4@4 | E4@3 D4@2 C4:h@1 | C4:q@1 E4@3 D4@2 F4@4 | E4@3 G4@5 C4:h@1 | r:w | r:w",
+  "L": "r:w | r:w | r:w | r:w | r:w | r:w | C3:q@5 E3@3 G3:h@1 | G3:q@1 E3@3 C3:h@5"
+ },
+ "sections": [
+  {
+   "title": "Steps",
+   "bars": "1-4",
+   "text": "Every note here is a step: the next finger, the next key. Feel how your fingers just roll along."
+  },
+  {
+   "title": "Skips",
+   "bars": "5-6",
+   "text": "Skips jump over one key: C to E, D to F, E to G. In C position that means skipping a finger (1 to 3, 2 to 4, 3 to 5)."
+  },
+  {
+   "title": "Left hand skips",
+   "bars": "7-8",
+   "text": "Left hand: C E G is a chain of two skips - fingers 5 3 1. (That's also a C major chord played one note at a time!)"
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

@@ -1,0 +1,25 @@
+{
+ "title": "Mary Had a Little Lamb",
+ "composer": "Traditional (Lowell Mason, 1830s)",
+ "bpm": 100,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "Uses four notes: C D E G. The left hand adds a simple bass that changes between C and G.",
+ "parts": {
+  "R": "E4:q@3 D4@2 C4@1 D4@2 | E4@3 E4@3 E4:h@3 | D4:q@2 D4@2 D4:h@2 | E4:q@3 G4@5 G4:h@5 | E4:q@3 D4@2 C4@1 D4@2 | E4@3 E4@3 E4@3 E4@3 | D4@2 D4@2 E4@3 D4@2 | C4:w@1",
+  "L": "C3:w@5 | C3:w@5 | G3:w@1 | C3:w@5 | C3:w@5 | C3:w@5 | G3:w@1 | C3:w@5"
+ },
+ "sections": [
+  {
+   "title": "Phrase 1",
+   "bars": "1-4",
+   "text": "Right hand in C position (thumb on middle C). The tune goes E D C D, then E E E. Bar 4 jumps from E up to G: that's finger 3 to finger 5, skipping finger 4.\nLeft hand: pinky on C, thumb on G. Hold each note for 4 counts."
+  },
+  {
+   "title": "Phrase 2",
+   "bars": "5-8",
+   "text": "Starts the same as phrase 1, but bar 6 has four E's and bar 7 goes D D E D before landing on C. Left hand: C, C, G, C."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

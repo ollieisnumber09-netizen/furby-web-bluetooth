@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keystone - VR piano coach</title>
+<meta name="theme-color" content="#0d1022">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<header id="bar">
+	<div class="brand"><span class="logo">𝄞</span> Keystone <small>piano coach</small></div>
+	<div class="actions">
+		<button id="enter-vr" class="primary">Enter VR</button>
+		<button id="enter-ar" class="primary alt">Mixed reality</button>
+		<button id="enter-real" class="primary real">Real piano</button>
+		<button id="add-song">Add a song</button>
+		<button id="help-btn" class="ghost">How to use</button>
+	</div>
+</header>
+<div id="status"></div>
+<div id="toast"></div>
+<p id="no-xr" hidden>Open this page in the <b>Meta Quest browser</b> to play with your hands in VR. Here you can still try it: click the keys, or type A W S E D F T G Y H U J K (A = middle C). Space = start/pause.</p>
+<input id="file" type="file" accept=".mid,.midi,.musicxml,.xml,.mxl,.json" multiple hidden>
+
+<div id="help" hidden>
+	<div class="card">
+		<h2>How to use Keystone</h2>
+		<ol>
+			<li><b>Enter mixed reality</b> to see your real room and put the piano on your desk, or <b>Enter VR</b> for a cosy piano room. Hand tracking turns on when you put your controllers down.</li>
+			<li>The first time, the app asks you to <b>place the piano</b>: rest your fingertips on your desk (or in the air) where the keys should be and hold still. On a real desk the table acts like the bottom of the keys, which feels great. You can redo this any time in Settings, or pinch the gold handles at the ends of the piano to drag it.</li>
+			<li>Press keys by tapping down with your fingertips. Touch the menus with your index finger, or point and pinch from far away.</li>
+			<li>Pick a lesson on the left menu. Notes fall toward the keys: <span class="r">orange = right hand</span>, <span class="l">blue = left hand</span>. The number is the finger to use (thumb = 1 … pinky = 5) and that fingertip glows on your hand.</li>
+			<li>Each piece is split into sections. For each one: <b>Listen</b>, then <b>Learn</b> each hand (the music waits for you to find each note), then put the hands together and <b>Play along</b> in time. Score 80% or more to tick a step off.</li>
+		</ol>
+		<h3>Playing your real piano</h3>
+		<p>Sit at your real piano or keyboard and press <b>Real piano</b>. Allow the microphone. The app then finds your piano by itself: press the three keys it asks for (middle C, the C two octaves down, the C two octaves up) with your pointer fingers. It listens to which key sounded and sees where your finger was, then lines the lights up on your real keys. The keys you need light up, notes fall toward them, and the headset microphone listens: when you play the right notes, glowing notes fly up and the lesson moves on. If the lights are a little off, use Settings → Height / move, or Find piano again. If it misses notes, set Mic to Sensitive; if it reacts to noise, set it to Strict.</p>
+		<h3>Adding your own songs</h3>
+		<p>Tap <b>Add a song</b> and choose a <b>MIDI</b> (.mid), <b>MusicXML</b> (.musicxml / .mxl) or Keystone <b>.json</b> file. MuseScore can export these from sheet music. Imported songs are split into 4-bar sections automatically with explanations and suggested fingering. Or send your sheet music to Claude to have it added with hand-written lessons.</p>
+		<p class="small">Piano sound: Salamander Grand Piano by Alexander Holm (CC BY 3.0). Hand models: WebXR Input Profiles (MIT). 3D: three.js (MIT). All built-in songs are public-domain melodies.</p>
+		<button id="help-close" class="primary">Got it</button>
+	</div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

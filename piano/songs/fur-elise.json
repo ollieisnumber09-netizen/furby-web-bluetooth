@@ -1,0 +1,31 @@
+{
+ "title": "Für Elise (opening)",
+ "composer": "Ludwig van Beethoven (1810)",
+ "bpm": 58,
+ "time": "3/8",
+ "pickup": 0.5,
+ "level": "Intermediate",
+ "about": "The famous opening. The two hands take turns: the left hand plays rising broken chords, then the right hand continues.",
+ "parts": {
+  "R": "E5:s@5 D#5@4 | E5:s@5 D#5@4 E5@5 B4@2 D5@4 C5@3 | A4:e@1 r:s C4:s@1 E4@2 A4@4 | B4:e@5 r:s E4:s@1 G#4@3 B4@4 | C5:e@5 r:s E4:s@1 E5@5 D#5@4 | E5:s@5 D#5@4 E5@5 B4@2 D5@4 C5@3 | A4:e@1 r:s C4:s@1 E4@2 A4@4 | B4:e@5 r:s E4:s@1 C5@4 B4@3 | A4:e@2 r:q",
+  "L": "r:0.5 | r:1.5 | A2:s@5 E3@2 A3@1 r:0.75 | E2:s@5 E3@2 G#3@1 r:0.75 | A2:s@5 E3@2 A3@1 r:0.75 | r:1.5 | A2:s@5 E3@2 A3@1 r:0.75 | E2:s@5 E3@2 G#3@1 r:0.75 | A2:s@5 E3@2 A3@1 r:0.75"
+ },
+ "sections": [
+  {
+   "title": "The famous wiggle",
+   "bars": "0-1",
+   "text": "Right hand only: E D# E D# E, then B D C. D-sharp is the black key just left of E. Use fingers 5 and 4 for the wiggle. Count in 3 eighth notes per bar."
+  },
+  {
+   "title": "Hands take turns",
+   "bars": "2-4",
+   "text": "The right hand plays A, then the LEFT hand rolls up A-E-A, then the right hand plays C E A. Same idea with B (left hand plays E-E-G#) and C. The hands never play at the same time except on the first note of each bar."
+  },
+  {
+   "title": "Wiggle and finish",
+   "bars": "5-8",
+   "text": "The wiggle again, then A, B and home on A. The last bar ends on A with finger 2."
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

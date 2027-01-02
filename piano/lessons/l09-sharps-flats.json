@@ -1,0 +1,38 @@
+{
+ "title": "Sharps and flats (the black keys)",
+ "bpm": 72,
+ "labels": "all",
+ "about": "A SHARP (♯) means the key just to the right. A FLAT (♭) means the key just to the left. Black keys have two names: C♯ is the same key as D♭.",
+ "steps": [
+  "listen",
+  "R@0.7"
+ ],
+ "parts": {
+  "R": "C4:h@1 C#4:h@2 | F4:h@1 F#4:h@2 | G4:h@1 G#4:h@2 | C4:w@1 | E4:h@3 Eb4:h@3 | B4:h@3 Bb4:h@3 | A4:h@3 Ab4:h@3 | G4:w@2 | C4:e@1 C#4@3 D4@1 D#4@3 E4@1 F4@2 F#4@3 G4@1 | G#4@3 A4@1 A#4@3 B4@1 C5:h@2"
+ },
+ "sections": [
+  {
+   "title": "Sharps go up",
+   "bars": "1-4",
+   "text": "C then C-sharp: the black key just right of C. Same for F and F-sharp, G and G-sharp. 'Sharp' = one key higher."
+  },
+  {
+   "title": "Flats go down",
+   "bars": "5-8",
+   "text": "E then E-flat: the black key just LEFT of E. B and B-flat, A and A-flat. 'Flat' = one key lower. E-flat and D-sharp are the same key!"
+  },
+  {
+   "title": "Chromatic scale",
+   "bars": "9-10",
+   "steps": [
+    "listen",
+    "R@0.5",
+    "R@0.8"
+   ],
+   "text": "Every key in order, black and white: the chromatic scale. Fingering: thumb on white keys, finger 3 on black keys, and finger 2 for F (and the top C)."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

@@ -1,0 +1,35 @@
+{
+ "title": "Twinkle Twinkle Little Star",
+ "composer": "Traditional (French melody, 1761)",
+ "bpm": 92,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "Your hand stays in C position, except your pinky stretches up to A. The left hand plays a gentle line underneath.",
+ "parts": {
+  "R": "C4:q@1 C4@1 G4@5 G4@5 | A4@5 A4@5 G4:h@5 | F4:q@4 F4@4 E4@3 E4@3 | D4@2 D4@2 C4:h@1 | G4:q@5 G4@5 F4@4 F4@4 | E4@3 E4@3 D4:h@2 | G4:q@5 G4@5 F4@4 F4@4 | E4@3 E4@3 D4:h@2 | C4:q@1 C4@1 G4@5 G4@5 | A4@5 A4@5 G4:h@5 | F4:q@4 F4@4 E4@3 E4@3 | D4@2 D4@2 C4:h@1",
+  "L": "C3:w@5 | F3:h@2 E3:h@3 | D3:h@4 C3:h@5 | G3:h@1 C3:h@5 | E3:h@3 D3:h@4 | C3:h@5 G3:h@1 | E3:h@3 D3:h@4 | C3:h@5 G3:h@1 | C3:w@5 | F3:h@2 E3:h@3 | D3:h@4 C3:h@5 | G3:h@1 C3:h@5"
+ },
+ "sections": [
+  {
+   "title": "Twinkle twinkle little star",
+   "bars": "1-2",
+   "text": "Right thumb on middle C. C C, then jump to G with your pinky (5). For the A, slide your pinky one key to the right, then back to G."
+  },
+  {
+   "title": "How I wonder what you are",
+   "bars": "3-4",
+   "text": "Now walk down: F F E E D D C. Fingers 4 4 3 3 2 2 1. Every note is a step, so your fingers just go down the line."
+  },
+  {
+   "title": "Up above the world so high",
+   "bars": "5-8",
+   "text": "This line is played twice: G G F F E E D. Fingers 5 5 4 4 3 3 2. The left hand plays two notes per bar: E D, C G."
+  },
+  {
+   "title": "Twinkle again",
+   "bars": "9-12",
+   "text": "The ending is the same as the beginning. You already know it!"
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

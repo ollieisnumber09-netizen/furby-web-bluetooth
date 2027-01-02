@@ -1,0 +1,38 @@
+{
+ "title": "Meet the keyboard",
+ "bpm": 70,
+ "labels": "c",
+ "about": "The black keys are your map. They come in groups of 2 and 3, over and over, all the way up the keyboard.",
+ "steps": [
+  "listen",
+  "R@0.8"
+ ],
+ "parts": {
+  "R": "C#4:h@2 D#4:h@3 | F#4@2 G#4@3 | A#4:w@4 | r:w | C4:h@1 C5:h@1 | C6:w@1",
+  "L": "r:w | r:w | r:w | r:w | r:w | r:w | C3:h@1 C2:h@1 | C4:w@1"
+ },
+ "sections": [
+  {
+   "title": "Twos and threes",
+   "bars": "1-4",
+   "text": "Look down at the black keys. See the groups of TWO and the groups of THREE? Play the group of two near the middle with fingers 2 and 3, then the group of three with fingers 2, 3 and 4. Every pattern on the piano repeats like this, 7 times."
+  },
+  {
+   "title": "Find the C's",
+   "bars": "5-6",
+   "text": "C is the white key just to the LEFT of every group of two black keys. Play middle C, then the C one octave up, then the next one. Each step up is 8 white keys (an 'octave'). The notes sound the same, only higher."
+  },
+  {
+   "title": "Middle C",
+   "bars": "7-8",
+   "steps": [
+    "listen",
+    "L@0.8"
+   ],
+   "text": "The C closest to the middle of the piano is 'middle C' (C4). Your LEFT hand now plays the C's going down: C3, C2... and comes back to middle C. Low notes are on the left, high notes on the right."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

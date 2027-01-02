@@ -1,0 +1,39 @@
+{
+ "title": "Rhythm: counting beats",
+ "bpm": 84,
+ "labels": "c",
+ "about": "Music has a steady beat. A quarter note = 1 beat, a half note = 2 beats, a whole note = 4 beats. In play-along mode, a click marks every beat.",
+ "steps": [
+  "listen",
+  "play@0.8",
+  "play"
+ ],
+ "parts": {
+  "R": "C4:q@1 C4@1 C4@1 C4@1 | E4@3 E4@3 E4@3 E4@3 | G4@5 G4@5 G4@5 G4@5 | C4:w@1 | C4:h@1 E4:h@3 | G4:h@5 E4:h@3 | C4:w@1 | r:w | C4:q@1 D4@2 E4:h@3 | E4:q@3 F4@4 G4:h@5 | G4:q@5 F4@4 E4@3 D4@2 | C4:w@1 | C4:q@1 r E4@3 r | G4@5 r G4:h@5 | E4:q@3 r C4:h@1 | r:w"
+ },
+ "sections": [
+  {
+   "title": "Quarter notes",
+   "bars": "1-4",
+   "text": "Count '1 2 3 4' out loud and play one note on every count. Quarter notes are the short falling bars. The whole note at the end is held for all 4 counts."
+  },
+  {
+   "title": "Half notes",
+   "bars": "5-8",
+   "text": "Half notes last 2 beats: play on 1, hold through 2; play on 3, hold through 4. The falling bars are twice as long. Keep the key down until the bar has fully passed."
+  },
+  {
+   "title": "Mixing them",
+   "bars": "9-12",
+   "text": "Now quarter and half notes together. Keep counting steadily - the beat never speeds up or slows down."
+  },
+  {
+   "title": "Rests",
+   "bars": "13-16",
+   "text": "A rest is a beat of silence. Lift your finger on the rest but keep counting! Gaps between falling bars are rests."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}

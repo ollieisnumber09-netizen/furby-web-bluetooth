@@ -1,0 +1,35 @@
+{
+ "title": "Ode to Joy",
+ "composer": "Ludwig van Beethoven (1824)",
+ "bpm": 104,
+ "time": "4/4",
+ "level": "Beginner",
+ "about": "The famous theme from Beethoven's 9th Symphony. Right hand in C position the whole time; the left hand holds long bass notes.",
+ "parts": {
+  "R": "E4:q@3 E4@3 F4@4 G4@5 | G4@5 F4@4 E4@3 D4@2 | C4@1 C4@1 D4@2 E4@3 | E4:q.@3 D4:e@2 D4:h@2 | E4:q@3 E4@3 F4@4 G4@5 | G4@5 F4@4 E4@3 D4@2 | C4@1 C4@1 D4@2 E4@3 | D4:q.@2 C4:e@1 C4:h@1 | D4:q@2 D4@2 E4@3 C4@1 | D4@2 E4:e@3 F4@4 E4:q@3 C4@1 | D4@2 E4:e@3 F4@4 E4:q@3 D4@2 | C4@1 D4@2 r:h | E4:q@3 E4@3 F4@4 G4@5 | G4@5 F4@4 E4@3 D4@2 | C4@1 C4@1 D4@2 E4@3 | D4:q.@2 C4:e@1 C4:h@1",
+  "L": "C3:w@5 | G3:w@1 | C3:w@5 | G3:w@1 | C3:w@5 | G3:w@1 | C3:w@5 | G3:h@1 C3:h@5 | G3:w@1 | C3:h@5 G3:h@1 | C3:h@5 G3:h@1 | G3:h@1 G3:h@1 | C3:w@5 | G3:w@1 | C3:w@5 | G3:h@1 C3:h@5"
+ },
+ "sections": [
+  {
+   "title": "Theme, part 1",
+   "bars": "1-4",
+   "text": "Right hand C position: thumb on middle C. Fingers 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3 2 2. Bar 4 has a dotted rhythm: the first E is long (1 and a half beats) and the D is short.\nLeft hand: C (pinky), then G (thumb)."
+  },
+  {
+   "title": "Theme, part 2",
+   "bars": "5-8",
+   "text": "Same as part 1, but the ending changes: D. C C instead of E. D D. It finishes on home: C."
+  },
+  {
+   "title": "Middle part",
+   "bars": "9-12",
+   "text": "New tune: D D E C. Bars 10-11 have two quick eighth notes (E F) squeezed into one beat. At the end of bar 12 the LEFT hand plays the G for you - your right hand rests."
+  },
+  {
+   "title": "Theme returns",
+   "bars": "13-16",
+   "text": "The theme again, exactly like part 2. Play it confidently!"
+  }
+ ],
+ "license": "Public domain melody; arrangement made for this app"
+}

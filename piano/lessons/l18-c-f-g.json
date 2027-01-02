@@ -1,0 +1,27 @@
+{
+ "title": "Three chords: C, F and G",
+ "bpm": 72,
+ "labels": "c",
+ "about": "With just C, F and G you can accompany hundreds of songs. Use 'inversions' so your hand barely moves between them.",
+ "steps": [
+  "listen",
+  "R@0.7",
+  "L@0.7",
+  "both@0.6",
+  "play@0.8"
+ ],
+ "parts": {
+  "R": "C4+E4+G4:w@1+3+5 | C4+F4+A4:w@1+3+5 | C4+E4+G4:w@1+3+5 | B3+D4+G4:w@1+2+5 | C4+E4+G4:w@1+3+5",
+  "L": "C3:w@5 | F3:w@2 | C3:w@5 | G3:w@1 | C3:w@5"
+ },
+ "sections": [
+  {
+   "title": "C - F - C - G - C",
+   "bars": "1-5",
+   "text": "Right hand: C chord (C E G). For F, keep the C and move the other two fingers UP one key: C F A. Back to C. For G, move your thumb DOWN to B and finger 2 to D, pinky stays on G: B D G.\nLeft hand plays the name of each chord: C, F, C, G, C."
+  }
+ ],
+ "kind": "lesson",
+ "composer": "Exercise",
+ "time": "4/4"
+}
